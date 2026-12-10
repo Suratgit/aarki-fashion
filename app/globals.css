@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf7f2;
+  --foreground: #1c1917;
+  --brand-crimson: #8b1e2b;
+  --brand-crimson-hover: #6e1520;
+  --brand-gold: #c59b4f;
+  --brand-border: #e8dfd3;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-cormorant);
+  --font-logo: var(--font-playfair);
+}
+ 
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}

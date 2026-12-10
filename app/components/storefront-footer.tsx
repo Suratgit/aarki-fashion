@@ -1,0 +1,126 @@
+'use client'
+
+import Link from 'next/link'
+import { useState, type FormEvent } from 'react'
+import { BrandLogo } from './brand-logo'
+
+/** Luxury storefront footer with newsletter subscription and account/policy links. */
+export function StorefrontFooter() {
+  const [email, setEmail] = useState('')
+  const [subscribed, setSubscribed] = useState(false)
+
+  const handleSubscribe = (e: FormEvent) => {
+    e.preventDefault()
+    if (email.trim()) {
+      setSubscribed(true)
+      setEmail('')
+    }
+  }
+
+  return (
+    <footer className="border-t border-[#E8DFD3] bg-[#1C1917] text-[#E7E5E4]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.2fr_0.8fr_0.8fr_1fr]">
+        <div className="space-y-3">
+          <BrandLogo variant="dark" />
+          <p className="max-w-xs text-xs leading-relaxed text-[#A8A29E]">
+            Celebrating modern Indian artistry across Antique Kemp, Zircon,
+            Kundan, and 92.5 Hallmarked Silver jewellery.
+          </p>
+        </div>
+
+        <div>
+          <h3 className="text-xs font-semibold tracking-[0.18em] text-[#E5C687] uppercase">
+            Collections
+          </h3>
+          <ul className="mt-3 space-y-2 text-xs text-[#D6D3D1]">
+            <li>
+              <Link href="/#collections" className="hover:text-white">
+                Antique Jewellery
+              </Link>
+            </li>
+            <li>
+              <Link href="/#collections" className="hover:text-white">
+                Zircon Collection
+              </Link>
+            </li>
+            <li>
+              <Link href="/#collections" className="hover:text-white">
+                Kundan Bridal Edit
+              </Link>
+            </li>
+            <li>
+              <Link href="/#collections" className="hover:text-white">
+                92.5 Silver
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-xs font-semibold tracking-[0.18em] text-[#E5C687] uppercase">
+            Member Care
+          </h3>
+          <ul className="mt-3 space-y-2 text-xs text-[#D6D3D1]">
+            <li>
+              <Link href="/login" className="hover:text-white">
+                Account Sign In
+              </Link>
+            </li>
+            <li>
+              <Link href="/forgot-password" className="hover:text-white">
+                Forgot Password
+              </Link>
+            </li>
+            <li>
+              <Link href="/#boutiques" className="hover:text-white">
+                Store Locator
+              </Link>
+            </li>
+            <li>
+              <Link href="/#wedding-store" className="hover:text-white">
+                15-Day Easy Returns
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 className="text-xs font-semibold tracking-[0.18em] text-[#E5C687] uppercase">
+            Join Our Insider Club
+          </h3>
+          <p className="mt-3 text-xs text-[#A8A29E]">
+            Receive early access to festive launches &amp; exclusive member
+            privileges.
+          </p>
+          {subscribed ? (
+            <p className="mt-3 rounded-lg border border-[#E5C687]/40 bg-white/5 px-3 py-2 text-xs text-[#E5C687]">
+              Thank you for subscribing to our seasonal edit.
+            </p>
+          ) : (
+            <form onSubmit={handleSubscribe} className="mt-3 flex gap-2">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your email"
+                aria-label="Email address for newsletter"
+                className="w-full rounded-lg border border-[#44403C] bg-[#292524] px-3 py-2 text-xs text-white placeholder:text-[#78716C] focus:border-[#E5C687] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="shrink-0 rounded-lg bg-[#8B1E2B] px-3.5 py-2 text-xs font-semibold tracking-[0.12em] text-white uppercase transition hover:bg-[#A32635]"
+              >
+                Join
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      <div className="border-t border-[#292524] px-4 py-4 text-center text-[11px] text-[#78716C]">
+        © 2026 Aarki Fashions. Crafted with care.
+      </div>
+    </footer>
+  )
+}
