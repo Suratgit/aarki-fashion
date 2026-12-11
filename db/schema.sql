@@ -345,3 +345,174 @@ BEGIN
       );
   END IF;
 END $$;
+
+-- Top-level storefront header navigation items
+CREATE TABLE IF NOT EXISTS public.nav_menu_items (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+  label TEXT NOT NULL CHECK (BTRIM(label) <> ''),
+  href TEXT NOT NULL CHECK (BTRIM(href) <> ''),
+  sort_order INTEGER NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.nav_menu_items ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.nav_menu_items FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.nav_menu_items TO anon, authenticated;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'nav_menu_items'
+      AND policyname = 'Storefront can read active nav menu items'
+  ) THEN
+    CREATE POLICY "Storefront can read active nav menu items"
+      ON public.nav_menu_items
+      FOR SELECT
+      TO anon, authenticated
+      USING (is_active);
+  END IF;
+END $$;
+
+-- Multi-column hover mega-menu links under top-level nav items
+CREATE TABLE IF NOT EXISTS public.nav_submenu_links (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  menu_item_id BIGINT NOT NULL REFERENCES public.nav_menu_items (id) ON DELETE CASCADE,
+  column_heading TEXT NOT NULL CHECK (BTRIM(column_heading) <> ''),
+  column_order INTEGER NOT NULL DEFAULT 0 CHECK (column_order >= 0),
+  label TEXT NOT NULL CHECK (BTRIM(label) <> ''),
+  href TEXT NOT NULL CHECK (BTRIM(href) <> ''),
+  sort_order INTEGER NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS nav_submenu_links_menu_item_idx
+  ON public.nav_submenu_links USING btree (menu_item_id, column_order, sort_order);
+
+ALTER TABLE public.nav_submenu_links ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.nav_submenu_links FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.nav_submenu_links TO anon, authenticated;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'nav_submenu_links'
+      AND policyname = 'Storefront can read active nav submenu links'
+  ) THEN
+    CREATE POLICY "Storefront can read active nav submenu links"
+      ON public.nav_submenu_links
+      FOR SELECT
+      TO anon, authenticated
+      USING (
+        is_active AND EXISTS (
+          SELECT 1
+          FROM public.nav_menu_items m
+          WHERE m.id = menu_item_id AND m.is_active
+        )
+      );
+  END IF;
+END $$;
+
+INSERT INTO public.nav_menu_items (slug, label, href, sort_order, is_active)
+SELECT v.slug, v.label, v.href, v.sort_order, v.is_active
+FROM (
+  VALUES
+    ('necklaces', 'Necklaces', '/collections/necklaces?sort_by=created-descending', 0, TRUE),
+    ('earrings', 'Earrings', '/collections/earrings?sort_by=created-descending', 1, TRUE),
+    ('bangles', 'Bangles', '/collections/bangles-bracelets?sort_by=created-descending', 2, TRUE),
+    ('accessories', 'Accessories', '/collections/maang-tikkas?sort_by=created-descending', 3, TRUE),
+    ('wedding-store', 'Wedding Store', '/#wedding-store', 4, TRUE),
+    ('occasions', 'Occasions', '/collections/all?sort_by=created-descending', 5, TRUE),
+    ('collection', 'Collection', '/collections/all?sort_by=created-descending', 6, TRUE),
+    ('happy-customers', 'Happy Customers', '/#boutiques', 7, TRUE)
+) AS v(slug, label, href, sort_order, is_active)
+WHERE NOT EXISTS (SELECT 1 FROM public.nav_menu_items);
+
+INSERT INTO public.nav_submenu_links (
+  menu_item_id,
+  column_heading,
+  column_order,
+  label,
+  href,
+  sort_order,
+  is_active
+)
+SELECT
+  m.id,
+  s.column_heading,
+  s.column_order,
+  s.label,
+  s.href,
+  s.sort_order,
+  TRUE
+FROM (
+  VALUES
+    -- Necklaces
+    ('necklaces', 'Shop by Type', 0, 'All Necklaces', '/collections/necklaces?sort_by=created-descending', 0),
+    ('necklaces', 'Shop by Type', 0, 'Jewellery Sets', '/collections/jewellery-sets?sort_by=created-descending', 1),
+    ('necklaces', 'Shop by Type', 0, 'Pendants & Chains', '/collections/pendants-chains?sort_by=created-descending', 2),
+    ('necklaces', 'Shop by Type', 0, 'Mangalsutras', '/collections/mangalsutras?sort_by=created-descending', 3),
+    ('necklaces', 'Shop by Collection', 1, 'Antique', '/#collections', 0),
+    ('necklaces', 'Shop by Collection', 1, 'Kundan', '/#collections', 1),
+    ('necklaces', 'Shop by Collection', 1, 'Temple', '/#collections', 2),
+    ('necklaces', 'Shop by Collection', 1, '92.5 Silver', '/#collections', 3),
+    ('necklaces', 'Shop by Collection', 1, 'Zircon', '/#collections', 4),
+    ('necklaces', 'Shop by Occasion', 2, 'Bridal', '/#wedding-store', 0),
+    ('necklaces', 'Shop by Occasion', 2, 'Festive', '/#wedding-store', 1),
+    ('necklaces', 'Shop by Occasion', 2, 'Party', '/collections/all?sort_by=created-descending', 2),
+    ('necklaces', 'Shop by Occasion', 2, 'Office Wear', '/collections/all?sort_by=price-ascending', 3),
+
+    -- Earrings
+    ('earrings', 'Shop by Type', 0, 'All Earrings', '/collections/earrings?sort_by=created-descending', 0),
+    ('earrings', 'Shop by Type', 0, 'Jhumkas', '/collections/earrings?sort_by=featured', 1),
+    ('earrings', 'Shop by Type', 0, 'Studs', '/collections/earrings?sort_by=price-ascending', 2),
+    ('earrings', 'Shop by Type', 0, 'Chandbalis', '/collections/earrings?sort_by=price-descending', 3),
+    ('earrings', 'Shop by Collection', 1, 'Antique', '/#collections', 0),
+    ('earrings', 'Shop by Collection', 1, 'Kundan', '/#collections', 1),
+    ('earrings', 'Shop by Collection', 1, 'Temple', '/#collections', 2),
+    ('earrings', 'Shop by Collection', 1, '92.5 Silver', '/#collections', 3),
+    ('earrings', 'Shop by Collection', 1, 'Zircon', '/#collections', 4),
+    ('earrings', 'Shop by Occasion', 2, 'Bridal', '/#wedding-store', 0),
+    ('earrings', 'Shop by Occasion', 2, 'Sangeet & Cocktail', '/#wedding-store', 1),
+    ('earrings', 'Shop by Occasion', 2, 'Daily Grace', '/collections/earrings?sort_by=price-ascending', 2),
+
+    -- Bangles
+    ('bangles', 'Shop by Type', 0, 'All Bangles & Bracelets', '/collections/bangles-bracelets?sort_by=created-descending', 0),
+    ('bangles', 'Shop by Type', 0, 'Antique Bangles', '/collections/bangles-bracelets?sort_by=featured', 1),
+    ('bangles', 'Shop by Type', 0, 'Bracelets', '/collections/bangles-bracelets?sort_by=price-ascending', 2),
+    ('bangles', 'Shop by Collection', 1, 'Antique', '/#collections', 0),
+    ('bangles', 'Shop by Collection', 1, 'Kundan', '/#collections', 1),
+    ('bangles', 'Shop by Collection', 1, 'Temple', '/#collections', 2),
+    ('bangles', 'Shop by Collection', 1, '92.5 Silver', '/#collections', 3),
+    ('bangles', 'Shop by Collection', 1, 'Zircon', '/#collections', 4),
+    ('bangles', 'Shop by Occasion', 2, 'Bridal', '/#wedding-store', 0),
+    ('bangles', 'Shop by Occasion', 2, 'Festive', '/#wedding-store', 1),
+    ('bangles', 'Shop by Occasion', 2, 'Casual', '/collections/bangles-bracelets?sort_by=price-ascending', 2),
+
+    -- Accessories
+    ('accessories', 'Head & Hair', 0, 'Maang Tikkas', '/collections/maang-tikkas?sort_by=created-descending', 0),
+    ('accessories', 'Head & Hair', 0, 'Hair Accessories', '/collections/hair-accessories?sort_by=created-descending', 1),
+    ('accessories', 'Hand & Face', 1, 'Rings', '/collections/rings?sort_by=created-descending', 0),
+    ('accessories', 'Hand & Face', 1, 'Nose Rings & Naths', '/collections/nose-rings-naths?sort_by=created-descending', 1),
+    ('accessories', 'Ankles', 2, 'Anklets & Toe Rings', '/collections/anklets-toe-rings?sort_by=created-descending', 0),
+
+    -- Wedding Store
+    ('wedding-store', 'Shop by Ritual', 0, 'Haldi Edit', '/#wedding-store', 0),
+    ('wedding-store', 'Shop by Ritual', 0, 'Mehendi Glow', '/#wedding-store', 1),
+    ('wedding-store', 'Shop by Ritual', 0, 'Sangeet Sparkle', '/#wedding-store', 2),
+    ('wedding-store', 'Shop by Ritual', 0, 'Muhurtham Grandeur', '/#wedding-store', 3),
+    ('wedding-store', 'Shop by Ritual', 0, 'Reception Glamour', '/#wedding-store', 4),
+    ('wedding-store', 'Bridal Essentials', 1, 'Jewellery Sets', '/collections/jewellery-sets?sort_by=created-descending', 0),
+    ('wedding-store', 'Bridal Essentials', 1, 'Mangalsutras', '/collections/mangalsutras?sort_by=created-descending', 1),
+    ('wedding-store', 'Bridal Essentials', 1, 'Maang Tikkas', '/collections/maang-tikkas?sort_by=created-descending', 2)
+) AS s(menu_slug, column_heading, column_order, label, href, sort_order)
+JOIN public.nav_menu_items m ON m.slug = s.menu_slug
+WHERE NOT EXISTS (SELECT 1 FROM public.nav_submenu_links);

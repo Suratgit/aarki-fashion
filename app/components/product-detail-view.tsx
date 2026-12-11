@@ -3,10 +3,12 @@
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
+import { useBag } from './bag-provider'
 import { ProductCardGrid } from './product-card-grid'
 import { ProductSpecsList } from './product-specs-dl'
 import { StorefrontFooter } from './storefront-footer'
 import { StorefrontHeader } from './storefront-header'
+import { useWishlist } from './wishlist-provider'
 
 type ProductDetailViewProps = {
   product: ProductItem
@@ -34,9 +36,10 @@ export function ProductDetailView({
   const [openAccordion, setOpenAccordion] = useState<
     'specs' | 'care' | 'shipping' | null
   >('specs')
-  const [wishlistedIds, setWishlistedIds] = useState<string[]>([])
-  const [bagQuantities, setBagQuantities] = useState<Record<string, number>>({})
   const [addedToast, setAddedToast] = useState(false)
+  const { wishlistedIds, wishlistCount, toggleWishlist, openWishlist } =
+    useWishlist()
+  const { bagQuantities, totalBagCount, addItem, openBag } = useBag()
 
   const images = product.images
   const activeImage =
@@ -54,22 +57,25 @@ export function ProductDetailView({
     : 0
 
   const isWishlisted = wishlistedIds.includes(product.id)
-  const totalBagCount = Object.values(bagQuantities).reduce(
-    (sum, qty) => sum + qty,
-    0
-  )
 
   const handleToggleWishlist = (id: string) => {
-    setWishlistedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    )
+    const target =
+      id === product.id
+        ? product
+        : similarProducts.find((item) => item.id === id)
+    if (target) {
+      toggleWishlist(target)
+    }
   }
 
   const handleAddToBag = (id: string, qty = 1) => {
-    setBagQuantities((prev) => ({
-      ...prev,
-      [id]: (prev[id] ?? 0) + qty,
-    }))
+    const target =
+      id === product.id
+        ? product
+        : similarProducts.find((item) => item.id === id)
+    if (!target) return
+
+    addItem(target, qty)
     if (id === product.id) {
       setAddedToast(true)
       setTimeout(() => setAddedToast(false), 2500)
@@ -99,7 +105,7 @@ export function ProductDetailView({
       {/* Desktop header */}
       <div className="hidden lg:block">
         <StorefrontHeader
-          wishlistCount={wishlistedIds.length}
+          wishlistCount={wishlistCount}
           bagCount={totalBagCount}
           activeRoute="home"
         />
@@ -136,16 +142,14 @@ export function ProductDetailView({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => handleToggleWishlist(product.id)}
-            aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-            className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${
-              isWishlisted ? 'text-[#8B1E2B]' : 'text-[#44403C]'
-            }`}
+            onClick={openWishlist}
+            aria-label={`Open wishlist (${wishlistCount} items)`}
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#44403C]"
           >
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              fill={isWishlisted ? 'currentColor' : 'none'}
+              fill="none"
               stroke="currentColor"
               strokeWidth={1.7}
               className="h-5 w-5"
@@ -156,9 +160,19 @@ export function ProductDetailView({
                 d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
               />
             </svg>
+            {wishlistCount > 0 && (
+              <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-[#C81E42] text-[9px] font-semibold text-white">
+                {wishlistCount}
+              </span>
+            )}
           </button>
 
-          <span className="relative inline-flex h-8 w-8 items-center justify-center">
+          <button
+            type="button"
+            onClick={openBag}
+            aria-label={`Open shopping bag (${totalBagCount} items)`}
+            className="relative inline-flex h-8 w-8 items-center justify-center rounded-full"
+          >
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
@@ -178,7 +192,7 @@ export function ProductDetailView({
                 {totalBagCount}
               </span>
             )}
-          </span>
+          </button>
         </div>
       </div>
 
@@ -545,13 +559,40 @@ export function ProductDetailView({
       </main>
 
       {/* Mobile fixed bottom Add to Bag bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-[#E6DFD5] bg-white px-4 py-3 shadow-lg sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-2.5 border-t border-[#E6DFD5] bg-white px-4 py-3 shadow-lg sm:hidden">
         <div>
           <p className="text-[11px] text-[#78716C]">Total Price</p>
           <p className="text-base font-bold text-[#1C1917]">
             ₹{product.price.toLocaleString('en-IN')}
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => handleToggleWishlist(product.id)}
+          aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+          aria-pressed={isWishlisted}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition ${
+            isWishlisted
+              ? 'border-[#8B1E2B] bg-[#FDF3F4] text-[#8B1E2B]'
+              : 'border-[#DDD3C5] bg-white text-[#57534E]'
+          }`}
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill={isWishlisted ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth={1.7}
+            className="h-5 w-5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
+            />
+          </svg>
+        </button>
 
         <button
           type="button"

@@ -241,12 +241,12 @@ export function ProductCardGrid({
                     )}
                   </div>
 
-                  <div className="hidden gap-2 sm:flex">
+                  <div className="mt-2 flex gap-1.5 sm:mt-0 sm:gap-2">
                     <button
                       type="button"
                       disabled={outOfStock}
                       onClick={() => onAddToBag(product.id)}
-                      className="flex-1 rounded-lg border border-[#8B1E2B] bg-white px-3 py-2 text-xs font-semibold tracking-[0.12em] text-[#8B1E2B] uppercase transition hover:bg-[#8B1E2B] hover:text-white disabled:cursor-not-allowed disabled:border-[#D6CCBF] disabled:text-[#A8A29E] disabled:hover:bg-white"
+                      className="flex-1 rounded-lg border border-[#8B1E2B] bg-white px-2 py-1.5 text-[11px] font-semibold tracking-[0.1em] text-[#8B1E2B] uppercase transition hover:bg-[#8B1E2B] hover:text-white disabled:cursor-not-allowed disabled:border-[#D6CCBF] disabled:text-[#A8A29E] disabled:hover:bg-white sm:px-3 sm:py-2 sm:text-xs sm:tracking-[0.12em]"
                     >
                       {outOfStock
                         ? 'Out of Stock'
@@ -258,7 +258,7 @@ export function ProductCardGrid({
                       type="button"
                       onClick={() => openQuickView(product)}
                       aria-label={`Quick view ${product.name}`}
-                      className="rounded-lg border border-[#E8DFD3] bg-[#FAF7F2] px-3 py-2 text-xs font-medium text-[#44403C] transition hover:border-[#8B1E2B] hover:text-[#8B1E2B]"
+                      className="hidden rounded-lg border border-[#E8DFD3] bg-[#FAF7F2] px-3 py-2 text-xs font-medium text-[#44403C] transition hover:border-[#8B1E2B] hover:text-[#8B1E2B] sm:inline-flex"
                     >
                       Quick View
                     </button>
@@ -385,6 +385,41 @@ export function ProductCardGrid({
               </div>
 
               <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => onToggleWishlist(quickView.product.id)}
+                  aria-label={
+                    wishlistedIds.includes(quickView.product.id)
+                      ? 'Remove from wishlist'
+                      : 'Save to wishlist'
+                  }
+                  aria-pressed={wishlistedIds.includes(quickView.product.id)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-lg border transition ${
+                    wishlistedIds.includes(quickView.product.id)
+                      ? 'border-[#8B1E2B] bg-[#FDF3F4] text-[#8B1E2B]'
+                      : 'border-[#D6CCBF] bg-white text-[#57534E] hover:border-[#8B1E2B] hover:text-[#8B1E2B]'
+                  }`}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill={
+                      wishlistedIds.includes(quickView.product.id)
+                        ? 'currentColor'
+                        : 'none'
+                    }
+                    stroke="currentColor"
+                    strokeWidth={1.7}
+                    className="h-4.5 w-4.5"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
+                    />
+                  </svg>
+                </button>
+
                 <Link
                   href={`/collections/${quickView.product.categorySlug}/products/${quickView.product.slug}`}
                   onClick={() => setQuickView(null)}

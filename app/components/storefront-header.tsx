@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { logoutAction } from '@/app/actions'
-import { HEADER_NAV_ITEMS } from '@/app/data/nav-menu'
 import { notifyAuthChanged, useAuthUser } from '@/app/hooks/use-auth-user'
+import { useBag } from './bag-provider'
 import { BrandLogo } from './brand-logo'
+import { useNavMenu } from './nav-menu-provider'
+import { useWishlist } from './wishlist-provider'
 
 const SHIPPING_CITIES = ['Surat', 'Bengaluru', 'Mumbai', 'Hyderabad', 'Chennai']
 
@@ -70,18 +72,26 @@ type StorefrontHeaderProps = {
 
 /** Luxury e-commerce header with full-width hover mega-menu matching Kushal's style. */
 export function StorefrontHeader({
-  wishlistCount = 0,
-  bagCount = 0,
+  wishlistCount,
+  bagCount,
   activeRoute = 'home',
 }: StorefrontHeaderProps) {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [expandedMobileMenuId, setExpandedMobileMenuId] = useState<string | null>(
+    null
+  )
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const [cityIndex, setCityIndex] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
   const [isLoggingOut, startLogout] = useTransition()
   const router = useRouter()
   const { user, setUser } = useAuthUser()
+  const navItems = useNavMenu()
+  const { totalBagCount, openBag } = useBag()
+  const { wishlistCount: storedWishlistCount, openWishlist } = useWishlist()
+  const resolvedWishlistCount = wishlistCount ?? storedWishlistCount
+  const resolvedBagCount = bagCount ?? totalBagCount
   const accountMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -98,9 +108,17 @@ export function StorefrontHeader({
     return () => document.removeEventListener('mousedown', handleOutsideClick)
   }, [accountMenuOpen])
 
-  const activeMenu = HEADER_NAV_ITEMS.find(
+  const activeMenu = navItems.find(
     (item) => item.id === activeMenuId && item.columns?.length
   )
+  const megaMenuGridCols =
+    activeMenu?.columns?.length === 1
+      ? 'grid-cols-1'
+      : activeMenu?.columns?.length === 2
+        ? 'grid-cols-2'
+        : activeMenu?.columns?.length === 4
+          ? 'grid-cols-4'
+          : 'grid-cols-3'
 
   return (
     <header
@@ -263,9 +281,10 @@ export function StorefrontHeader({
 
             {/* Wishlist, Account, Bag */}
             <div className="flex items-center gap-2 sm:gap-3">
-              <Link
-                href="/#bestsellers"
-                aria-label="Wishlist"
+              <button
+                type="button"
+                onClick={openWishlist}
+                aria-label={`Wishlist (${resolvedWishlistCount} items)`}
                 title="Wishlist"
                 className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#44403C] transition hover:bg-[#FAF7F2] hover:text-[#C81E42]"
               >
@@ -283,12 +302,12 @@ export function StorefrontHeader({
                     d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
                   />
                 </svg>
-                {wishlistCount > 0 && (
+                {resolvedWishlistCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#C81E42] text-[9px] font-semibold text-white">
-                    {wishlistCount}
+                    {resolvedWishlistCount}
                   </span>
                 )}
-              </Link>
+              </button>
 
               {user ? (
                 <div ref={accountMenuRef} className="relative">
@@ -400,9 +419,10 @@ export function StorefrontHeader({
                 </Link>
               )}
 
-              <Link
-                href="/#bestsellers"
-                aria-label="Shopping bag"
+              <button
+                type="button"
+                onClick={openBag}
+                aria-label={`Shopping bag (${resolvedBagCount} items)`}
                 title="Shopping bag"
                 className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#44403C] transition hover:bg-[#FAF7F2] hover:text-[#C81E42]"
               >
@@ -421,9 +441,9 @@ export function StorefrontHeader({
                   />
                 </svg>
                 <span className="absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#C81E42] text-[9px] font-semibold text-white">
-                  {bagCount}
+                  {resolvedBagCount}
                 </span>
-              </Link>
+              </button>
             </div>
           </div>
         </div>
@@ -436,7 +456,7 @@ export function StorefrontHeader({
       >
         <nav aria-label="Jewellery categories" className="mx-auto max-w-7xl px-6">
           <ul className="flex flex-wrap items-center gap-x-7 gap-y-1 text-[13px] font-medium text-[#292524]">
-            {HEADER_NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const isOpen = activeMenuId === item.id
               return (
                 <li
@@ -468,7 +488,9 @@ export function StorefrontHeader({
         {/* Full-width mega-menu panel */}
         {activeMenu?.columns && (
           <div className="absolute top-full right-0 left-0 z-50 border-t border-[#EFEAE3] bg-white shadow-[0_24px_48px_-18px_rgba(0,0,0,0.16)]">
-            <div className="mx-auto grid max-w-6xl grid-cols-3 gap-10 px-6 py-8">
+            <div
+              className={`mx-auto grid max-w-6xl gap-10 px-6 py-8 ${megaMenuGridCols}`}
+            >
               {activeMenu.columns.map((column) => (
                 <div key={column.heading}>
                   <p className="mb-3.5 text-[11px] font-semibold tracking-[0.12em] text-[#78716C] uppercase">
@@ -498,20 +520,68 @@ export function StorefrontHeader({
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="border-t border-[#EFEAE3] bg-white px-4 py-4 md:hidden"
+          className="max-h-[75vh] overflow-y-auto border-t border-[#EFEAE3] bg-white px-4 py-4 md:hidden"
         >
-          <ul className="space-y-2">
-            {HEADER_NAV_ITEMS.map((item) => (
-              <li key={item.id}>
-                <Link
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block rounded-lg px-3 py-2 text-sm font-medium text-[#292524] hover:bg-[#FAF7F2] hover:text-[#C81E42]"
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+          <ul className="space-y-1.5">
+            {navItems.map((item) => {
+              const hasSubmenu = Boolean(item.columns && item.columns.length > 0)
+              const expanded = expandedMobileMenuId === item.id
+
+              return (
+                <li key={item.id}>
+                  <div className="flex items-center justify-between gap-2">
+                    <Link
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className="flex-1 rounded-lg px-3 py-2 text-sm font-medium text-[#292524] hover:bg-[#FAF7F2] hover:text-[#C81E42]"
+                    >
+                      {item.label}
+                    </Link>
+
+                    {hasSubmenu && (
+                      <button
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-label={`Toggle ${item.label} submenu`}
+                        onClick={() =>
+                          setExpandedMobileMenuId((prev) =>
+                            prev === item.id ? null : item.id
+                          )
+                        }
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E8DFD3] text-xs font-semibold text-[#57534E]"
+                      >
+                        {expanded ? '−' : '+'}
+                      </button>
+                    )}
+                  </div>
+
+                  {hasSubmenu && expanded && item.columns && (
+                    <div className="mt-1 mb-2 ml-3 space-y-3 border-l border-[#E8DFD3] pl-3.5">
+                      {item.columns.map((column) => (
+                        <div key={column.heading}>
+                          <p className="mb-1 text-[10px] font-semibold tracking-[0.14em] text-[#78716C] uppercase">
+                            {column.heading}
+                          </p>
+                          <ul className="space-y-1">
+                            {column.items.map((link) => (
+                              <li key={link.label}>
+                                <Link
+                                  href={link.href}
+                                  onClick={() => setMobileOpen(false)}
+                                  className="block py-1 text-xs text-[#44403C] hover:text-[#C81E42]"
+                                >
+                                  {link.label}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
           </ul>
         </nav>
       )}

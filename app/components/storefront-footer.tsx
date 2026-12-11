@@ -21,7 +21,9 @@ export function StorefrontFooter() {
     <footer className="border-t border-[#E8DFD3] bg-[#1C1917] text-[#E7E5E4]">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.2fr_0.8fr_0.8fr_1fr]">
         <div className="space-y-3">
-          <BrandLogo variant="dark" />
+          <Link href="/" className="shrink-0 focus:outline-none">
+            <BrandLogo variant="dark" />
+          </Link>
           <p className="max-w-xs text-xs leading-relaxed text-[#A8A29E]">
             Celebrating modern Indian artistry across Antique Kemp, Zircon,
             Kundan, and 92.5 Hallmarked Silver jewellery.
@@ -48,11 +50,7 @@ export function StorefrontFooter() {
                 Kundan Bridal Edit
               </Link>
             </li>
-            <li>
-              <Link href="/#collections" className="hover:text-white">
-                92.5 Silver
-              </Link>
-            </li>
+
           </ul>
         </div>
 
@@ -74,6 +72,16 @@ export function StorefrontFooter() {
             <li>
               <Link href="/#boutiques" className="hover:text-white">
                 Store Locator
+              </Link>
+            </li>
+            <li>
+              <Link href="/about-us" className="hover:text-white">
+                About Us
+              </Link>
+            </li>
+            <li>
+              <Link href="/contact-us" className="hover:text-white">
+                Contact Us
               </Link>
             </li>
             <li>

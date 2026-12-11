@@ -204,34 +204,6 @@ export const HEADER_NAV_ITEMS: HeaderNavItem[] = [
     ],
   },
   {
-    id: 'silver',
-    label: '92.5 Silver',
-    href: '/collections/all?sort_by=created-descending',
-    columns: [
-      {
-        heading: 'Shop by Category',
-        items: [
-          {
-            label: 'All Collections',
-            href: '/collections/all?sort_by=created-descending',
-          },
-          {
-            label: 'Earrings',
-            href: '/collections/earrings?sort_by=created-descending',
-          },
-          {
-            label: 'Necklaces',
-            href: '/collections/necklaces?sort_by=created-descending',
-          },
-          {
-            label: 'Rings',
-            href: '/collections/rings?sort_by=created-descending',
-          },
-        ],
-      },
-    ],
-  },
-  {
     id: 'wedding-store',
     label: 'Wedding Store',
     href: '/#wedding-store',
@@ -279,10 +251,5 @@ export const HEADER_NAV_ITEMS: HeaderNavItem[] = [
     id: 'happy-customers',
     label: 'Happy Customers',
     href: '/#boutiques',
-  },
-  {
-    id: 'careers',
-    label: 'Careers',
-    href: '/#boutiques',
-  },
+  }
 ]

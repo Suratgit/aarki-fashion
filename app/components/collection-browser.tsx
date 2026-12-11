@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import type { CategoryItem, ProductItem } from '@/app/data/storefront'
+import { useBag } from './bag-provider'
 import { ProductCardGrid } from './product-card-grid'
 import { StorefrontFooter } from './storefront-footer'
 import { StorefrontHeader } from './storefront-header'
+import { useWishlist } from './wishlist-provider'
 
 export type SortOption =
   | 'created-descending'
@@ -81,8 +83,9 @@ export function CollectionBrowser({
   const [searchQuery, setSearchQuery] = useState('')
   const [mobileSheet, setMobileSheet] = useState<'sort' | 'filter' | null>(null)
   const [cityIndex, setCityIndex] = useState(0)
-  const [wishlistedIds, setWishlistedIds] = useState<string[]>([])
-  const [bagQuantities, setBagQuantities] = useState<Record<string, number>>({})
+  const { wishlistedIds, wishlistCount, toggleWishlist, openWishlist } =
+    useWishlist()
+  const { bagQuantities, totalBagCount, addItem, openBag } = useBag()
 
   const finishOptions = useMemo(
     () => uniqueSortedValues(products, (p) => p.finish),
@@ -205,11 +208,6 @@ export function CollectionBrowser({
     sortBy,
   ])
 
-  const totalBagCount = Object.values(bagQuantities).reduce(
-    (sum, qty) => sum + qty,
-    0
-  )
-
   const renderFilterPanel = (scope: 'desktop' | 'mobile') => (
     <div className="space-y-6">
       <div className="flex items-center justify-between border-b border-[#E8DFD3] pb-3">
@@ -318,7 +316,7 @@ export function CollectionBrowser({
       {/* Full desktop header */}
       <div className="hidden lg:block">
         <StorefrontHeader
-          wishlistCount={wishlistedIds.length}
+          wishlistCount={wishlistCount}
           bagCount={totalBagCount}
           activeRoute="home"
         />
@@ -396,8 +394,10 @@ export function CollectionBrowser({
               </svg>
             </button>
 
-            <span
-              aria-label="Wishlist count"
+            <button
+              type="button"
+              onClick={openWishlist}
+              aria-label={`Open wishlist (${wishlistCount} items)`}
               className="relative inline-flex h-8 w-8 items-center justify-center rounded-full"
             >
               <svg
@@ -414,15 +414,17 @@ export function CollectionBrowser({
                   d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"
                 />
               </svg>
-              {wishlistedIds.length > 0 && (
+              {wishlistCount > 0 && (
                 <span className="absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-[#C81E42] text-[9px] font-semibold text-white">
-                  {wishlistedIds.length}
+                  {wishlistCount}
                 </span>
               )}
-            </span>
+            </button>
 
-            <span
-              aria-label="Bag count"
+            <button
+              type="button"
+              onClick={openBag}
+              aria-label={`Open shopping bag (${totalBagCount} items)`}
               className="relative inline-flex h-8 w-8 items-center justify-center rounded-full"
             >
               <svg
@@ -444,7 +446,7 @@ export function CollectionBrowser({
                   {totalBagCount}
                 </span>
               )}
-            </span>
+            </button>
           </div>
         </div>
 
@@ -576,16 +578,19 @@ export function CollectionBrowser({
               <ProductCardGrid
                 products={filteredAndSortedProducts}
                 wishlistedIds={wishlistedIds}
-                onToggleWishlist={(id) =>
-                  setWishlistedIds((prev) => toggleListValue(prev, id))
-                }
+                onToggleWishlist={(id) => {
+                  const target = products.find((item) => item.id === id)
+                  if (target) {
+                    toggleWishlist(target)
+                  }
+                }}
                 bagQuantities={bagQuantities}
-                onAddToBag={(id) =>
-                  setBagQuantities((prev) => ({
-                    ...prev,
-                    [id]: (prev[id] ?? 0) + 1,
-                  }))
-                }
+                onAddToBag={(id) => {
+                  const target = products.find((item) => item.id === id)
+                  if (target) {
+                    addItem(target, 1)
+                  }
+                }}
                 columnsClassName="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3"
                 emptyTitle={`No ${categoryName.toLowerCase()} match these filters`}
                 emptyDescription="Try clearing one or more filters to see all available pieces in this collection."

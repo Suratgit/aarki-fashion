@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import {
   Cormorant_Garamond,
@@ -5,7 +6,11 @@ import {
   Geist_Mono,
   Playfair_Display,
 } from "next/font/google";
+import { getActiveNavMenu } from "@/lib/nav-menu";
 import "./globals.css";
+import { BagProvider } from "./components/bag-provider";
+import { NavMenuProvider } from "./components/nav-menu-provider";
+import { WishlistProvider } from "./components/wishlist-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,6 +44,11 @@ export const metadata: Metadata = {
     "Handcrafted Antique, Zircon, Kundan, and 92.5 Silver fashion jewellery.",
 };
 
+async function CachedNavMenuProvider({ children }: { children: ReactNode }) {
+  const navItems = await getActiveNavMenu();
+  return <NavMenuProvider items={navItems}>{children}</NavMenuProvider>;
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -50,7 +60,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-[#FAF7F2] text-[#1C1917]"
       >
-        {children}
+        <CachedNavMenuProvider>
+          <BagProvider>
+            <WishlistProvider>{children}</WishlistProvider>
+          </BagProvider>
+        </CachedNavMenuProvider>
       </body>
     </html>
   );

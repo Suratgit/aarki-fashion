@@ -10,6 +10,7 @@ import {
   type HeroSlide,
   type ProductItem,
 } from '@/app/data/storefront'
+import { useBag } from './bag-provider'
 import { BoutiqueLocator } from './boutique-locator'
 import { CategoryCollectionSections } from './category-collection-sections'
 import { HomeHero } from './home-hero'
@@ -17,6 +18,7 @@ import { ProductShowcase } from './product-showcase'
 import { StorefrontFooter } from './storefront-footer'
 import { StorefrontHeader } from './storefront-header'
 import { WeddingStoreSection } from './wedding-store-section'
+import { useWishlist } from './wishlist-provider'
 
 type HomeStorefrontProps = {
   slides?: HeroSlide[]
@@ -34,31 +36,27 @@ export function HomeStorefront({
   const [selectedCollection, setSelectedCollection] = useState<
     'All' | CollectionStyle
   >('All')
-  const [wishlistedIds, setWishlistedIds] = useState<string[]>([])
-  const [bagQuantities, setBagQuantities] = useState<Record<string, number>>({})
+  const { wishlistedIds, wishlistCount, toggleWishlist } = useWishlist()
+  const { bagQuantities, totalBagCount, addItem } = useBag()
 
   const handleToggleWishlist = (id: string) => {
-    setWishlistedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    )
+    const target = products.find((item) => item.id === id)
+    if (target) {
+      toggleWishlist(target)
+    }
   }
 
   const handleAddToBag = (id: string) => {
-    setBagQuantities((prev) => ({
-      ...prev,
-      [id]: (prev[id] ?? 0) + 1,
-    }))
+    const target = products.find((item) => item.id === id)
+    if (target) {
+      addItem(target, 1)
+    }
   }
-
-  const totalBagCount = Object.values(bagQuantities).reduce(
-    (sum, qty) => sum + qty,
-    0
-  )
 
   return (
     <div className="flex min-h-full flex-1 flex-col bg-[#FAF7F2] text-[#1C1917]">
       <StorefrontHeader
-        wishlistCount={wishlistedIds.length}
+        wishlistCount={wishlistCount}
         bagCount={totalBagCount}
         activeRoute="home"
       />
