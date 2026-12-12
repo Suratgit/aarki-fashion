@@ -406,48 +406,32 @@ export function StorefrontHeader({
                   )}
                 </div>
               ) : (
-                <div className="flex items-center gap-1">
-                  <Link
-                    href="/orders"
-                    aria-label={`Placed orders (${orderCount})`}
-                    title="Placed Orders"
-                    className="hidden h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-[#44403C] transition hover:bg-[#FAF7F2] hover:text-[#C81E42] lg:inline-flex"
+                <Link
+                  href="/login"
+                  aria-label="Account sign in"
+                  title="Sign In"
+                  className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
+                    activeRoute === 'login'
+                      ? 'bg-[#C81E42] text-white'
+                      : 'text-[#44403C] hover:bg-[#FAF7F2] hover:text-[#C81E42]'
+                  }`}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.6}
+                    className="h-5 w-5"
                   >
-                    <span>Orders</span>
-                    {orderCount > 0 && (
-                      <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C81E42] px-1 text-[9px] font-semibold text-white">
-                        {orderCount}
-                      </span>
-                    )}
-                  </Link>
-
-                  <Link
-                    href="/login"
-                    aria-label="Account sign in"
-                    title="Sign In"
-                    className={`relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition ${
-                      activeRoute === 'login'
-                        ? 'bg-[#C81E42] text-white'
-                        : 'text-[#44403C] hover:bg-[#FAF7F2] hover:text-[#C81E42]'
-                    }`}
-                  >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={1.6}
-                      className="h-5 w-5"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
-                      />
-                    </svg>
-                    <span className="hidden lg:inline">Sign In</span>
-                  </Link>
-                </div>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
+                    />
+                  </svg>
+                  <span className="hidden lg:inline">Sign In</span>
+                </Link>
               )}
 
               <button
@@ -614,27 +598,37 @@ export function StorefrontHeader({
               )
             })}
             <li className="border-t border-[#EFEAE3] pt-2">
-              <div className="flex items-center gap-2">
+              {user ? (
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/orders"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex flex-1 items-center justify-between rounded-lg bg-[#FAF7F2] px-3 py-2 text-sm font-medium text-[#8B1E2B]"
+                  >
+                    <span>Placed Orders</span>
+                    {orderCount > 0 && (
+                      <span className="rounded-full bg-[#8B1E2B] px-2 py-0.5 text-[10px] font-semibold text-white">
+                        {orderCount}
+                      </span>
+                    )}
+                  </Link>
+                  <Link
+                    href="/account"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg border border-[#E8DFD3] px-3 py-2 text-sm font-medium text-[#292524]"
+                  >
+                    {user.username}
+                  </Link>
+                </div>
+              ) : (
                 <Link
-                  href="/orders"
+                  href="/login"
                   onClick={() => setMobileOpen(false)}
-                  className="flex flex-1 items-center justify-between rounded-lg bg-[#FAF7F2] px-3 py-2 text-sm font-medium text-[#8B1E2B]"
+                  className="block rounded-lg border border-[#E8DFD3] bg-[#FAF7F2] px-3 py-2 text-center text-sm font-medium text-[#8B1E2B]"
                 >
-                  <span>Placed Orders</span>
-                  {orderCount > 0 && (
-                    <span className="rounded-full bg-[#8B1E2B] px-2 py-0.5 text-[10px] font-semibold text-white">
-                      {orderCount}
-                    </span>
-                  )}
+                  Sign In
                 </Link>
-                <Link
-                  href={user ? '/account' : '/login'}
-                  onClick={() => setMobileOpen(false)}
-                  className="rounded-lg border border-[#E8DFD3] px-3 py-2 text-sm font-medium text-[#292524]"
-                >
-                  {user ? user.username : 'Sign In'}
-                </Link>
-              </div>
+              )}
             </li>
           </ul>
         </nav>

@@ -116,22 +116,47 @@ export function OrdersView() {
 
         {/* Orders Content */}
         <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-          {!user && (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8DFD3] bg-white px-5 py-3.5 text-xs text-[#57534E]">
-              <span>
-                Showing orders placed on this device. Sign in to manage your
-                Aarki Fashion member profile.
-              </span>
-              <Link
-                href="/login"
-                className="font-semibold text-[#8B1E2B] underline-offset-4 hover:underline"
-              >
-                Sign In →
-              </Link>
+          {!user ? (
+            <div className="rounded-2xl border border-[#E8DFD3] bg-white px-6 py-14 text-center">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#E8DFD3] bg-[#FAF7F2] text-[#8B1E2B]">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.5}
+                  className="h-7 w-7"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
+                  />
+                </svg>
+              </div>
+              <h2 className="mt-4 font-serif text-2xl font-semibold text-[#1C1917]">
+                Sign in to view your placed orders
+              </h2>
+              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-[#78716C] sm:text-sm">
+                Log in to your Aarki Fashion account to view your placed order
+                history, delivery details, and quick reorder options.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <Link
+                  href="/login"
+                  className="rounded-lg bg-[#8B1E2B] px-6 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520]"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/collections/all?sort_by=created-descending"
+                  className="rounded-lg border border-[#DDD3C5] bg-[#FAF7F2] px-6 py-3 text-xs font-semibold tracking-[0.14em] text-[#1C1917] uppercase transition hover:border-[#8B1E2B] hover:text-[#8B1E2B]"
+                >
+                  Explore Jewellery
+                </Link>
+              </div>
             </div>
-          )}
-
-          {orders.length === 0 ? (
+          ) : orders.length === 0 ? (
             <div className="rounded-2xl border border-[#E8DFD3] bg-white px-6 py-14 text-center">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#E8DFD3] bg-[#FAF7F2] text-[#8B1E2B]">
                 <svg

@@ -49,7 +49,7 @@ export function HomeHero({ slides = [] }: HomeHeroProps) {
     <section aria-label="Featured collections">
       {slide && (
         <div
-          className="relative flex min-h-96 w-full flex-col justify-between overflow-hidden transition-colors duration-500 sm:min-h-[460px] lg:min-h-[540px]"
+          className="relative flex min-h-96 w-full flex-col justify-between overflow-hidden transition-colors duration-500 sm:min-h-115 lg:min-h-135"
           style={{ backgroundColor: slide.backgroundColor }}
         >
         {/* Full-width edge-to-edge hero image when image_url / mobile_image_url is set */}

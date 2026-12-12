@@ -10,6 +10,7 @@ import {
 } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
 import { createLocalArrayStore } from '@/app/hooks/create-local-array-store'
+import { useAuthUser } from '@/app/hooks/use-auth-user'
 
 export type OrderStatus = 'Confirmed' | 'Preparing' | 'Cancelled'
 
@@ -155,11 +156,22 @@ export function orderLineToProduct(item: OrderLineItem): ProductItem {
 
 /** Provides persistent placed orders history across all storefront routes. */
 export function OrdersProvider({ children }: { children: ReactNode }) {
-  const orders = useSyncExternalStore(
+  const { user } = useAuthUser()
+  const allOrders = useSyncExternalStore(
     ordersStore.subscribe,
     ordersStore.getSnapshot,
     ordersStore.getServerSnapshot
   )
+
+  const orders = useMemo(() => {
+    if (!user) return []
+    const email = user.email.trim().toLowerCase()
+    return allOrders.filter(
+      (order) =>
+        !order.customerEmail ||
+        order.customerEmail.trim().toLowerCase() === email
+    )
+  }, [user, allOrders])
 
   const addOrder = useCallback((order: PlacedOrder) => {
     const prev = ordersStore.getSnapshot()

@@ -115,7 +115,7 @@ export default function AboutUsPage() {
           <div className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
             <div className="max-w-2xl space-y-5">
               <span className="inline-flex items-center gap-2 rounded-full border border-[#E5C687]/40 bg-white/10 px-3.5 py-1 text-[10px] font-semibold tracking-[0.22em] text-[#F5DFA9] uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E5C687]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#f3daa7]" />
                 Our Heritage &amp; Craft
               </span>
 
@@ -171,7 +171,7 @@ export default function AboutUsPage() {
         </section>
 
         {/* Story & Signature Lines */}
-        <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+        <section className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-16">
           <div className="grid items-start gap-10 lg:grid-cols-[1.05fr_0.95fr]">
             <div className="space-y-5">
               <div>

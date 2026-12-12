@@ -14,7 +14,7 @@ export function BrandLogo({ variant = 'light', className }: BrandLogoProps) {
   <Image
     src={
       isDark
-        ? "/images/brand/aarki-logo-dark.webp"
+        ? "/images/brand/aarki-logo-dark (1).webp"
         : "/images/brand/aarki-fashion-logo-final.webp"
     }
     alt="Aarki Fashion Imitation Jewellery"

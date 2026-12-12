@@ -213,25 +213,15 @@ export function LoginForm({
         </button>
       </div>
 
-      <div className="space-y-1.5 pt-2 text-center text-xs text-[#57534E]">
-        <p>
-          New to Aarki Fashion?{' '}
-          <Link
-            href="/register"
-            className="font-semibold text-[#8B1E2B] underline-offset-4 transition hover:text-[#6E1520] hover:underline"
-          >
-            Create an account
-          </Link>
-        </p>
-        <p>
-          <Link
-            href="/orders"
-            className="font-medium text-[#44403C] underline-offset-4 transition hover:text-[#8B1E2B] hover:underline"
-          >
-            View Placed Orders →
-          </Link>
-        </p>
-      </div>
+      <p className="pt-2 text-center text-xs text-[#57534E]">
+        New to Aarki Fashion?{' '}
+        <Link
+          href="/register"
+          className="font-semibold text-[#8B1E2B] underline-offset-4 transition hover:text-[#6E1520] hover:underline"
+        >
+          Create an account
+        </Link>
+      </p>
     </form>
   )
 }
