@@ -42,6 +42,7 @@ type CollectionBrowserProps = {
   categories: CategoryItem[]
   products: ProductItem[]
   initialSort: SortOption
+  isLoading?: boolean
 }
 
 function uniqueSortedValues(
@@ -69,6 +70,7 @@ export function CollectionBrowser({
   categories,
   products,
   initialSort,
+  isLoading = false,
 }: CollectionBrowserProps) {
   const router = useRouter()
 
@@ -497,10 +499,13 @@ export function CollectionBrowser({
                 </p>
               </div>
               <span className="rounded-full border border-[#E8DFD3] bg-[#FAF7F2] px-3.5 py-1 text-xs font-medium text-[#44403C]">
-                {filteredAndSortedProducts.length}{' '}
-                {filteredAndSortedProducts.length === 1
-                  ? 'product'
-                  : 'products'}
+                {isLoading
+                  ? 'Loading...'
+                  : `${filteredAndSortedProducts.length} ${
+                      filteredAndSortedProducts.length === 1
+                        ? 'product'
+                        : 'products'
+                    }`}
               </span>
             </div>
 
@@ -536,15 +541,21 @@ export function CollectionBrowser({
         <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 lg:py-8">
           <div className="mb-6 hidden items-center justify-between gap-3 rounded-xl border border-[#E8DFD3] bg-white px-4 py-3 lg:flex">
             <p className="text-xs text-[#57534E]">
-              Showing{' '}
-              <span className="font-semibold text-[#1C1917]">
-                {filteredAndSortedProducts.length}
-              </span>{' '}
-              of{' '}
-              <span className="font-semibold text-[#1C1917]">
-                {products.length}
-              </span>{' '}
-              pieces
+              {isLoading ? (
+                <span>Loading collection...</span>
+              ) : (
+                <>
+                  Showing{' '}
+                  <span className="font-semibold text-[#1C1917]">
+                    {filteredAndSortedProducts.length}
+                  </span>{' '}
+                  of{' '}
+                  <span className="font-semibold text-[#1C1917]">
+                    {products.length}
+                  </span>{' '}
+                  pieces
+                </>
+              )}
             </p>
 
             <div className="flex items-center gap-2.5">
@@ -577,6 +588,8 @@ export function CollectionBrowser({
             <div>
               <ProductCardGrid
                 products={filteredAndSortedProducts}
+                isLoading={isLoading}
+                skeletonCount={6}
                 wishlistedIds={wishlistedIds}
                 onToggleWishlist={(id) => {
                   const target = products.find((item) => item.id === id)

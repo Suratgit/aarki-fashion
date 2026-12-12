@@ -11,6 +11,8 @@ type ProductCardGridProps = {
   onToggleWishlist: (id: string) => void
   bagQuantities: Record<string, number>
   onAddToBag: (id: string) => void
+  isLoading?: boolean
+  skeletonCount?: number
   columnsClassName?: string
   emptyTitle?: string
   emptyDescription?: string
@@ -29,6 +31,8 @@ export function ProductCardGrid({
   onToggleWishlist,
   bagQuantities,
   onAddToBag,
+  isLoading = false,
+  skeletonCount = 6,
   columnsClassName = 'grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4',
   emptyTitle = 'No matching pieces found',
   emptyDescription = 'Reset your active category or filters to view all jewellery.',
@@ -45,6 +49,30 @@ export function ProductCardGrid({
     quickView && activeModalImages.length > 0
       ? activeModalImages[quickView.imageIndex] ?? activeModalImages[0]
       : null
+
+  if (isLoading) {
+    return (
+      <div
+        className={columnsClassName}
+        aria-busy="true"
+        aria-label="Loading products"
+      >
+        {Array.from({ length: skeletonCount }, (_, idx) => (
+          <div
+            key={idx}
+            className="overflow-hidden rounded-xl border border-[#EFEAE2] bg-white p-2 sm:rounded-2xl sm:p-4"
+          >
+            <div className="aspect-square w-full animate-pulse rounded-lg bg-[#F2ECE3] sm:aspect-auto sm:h-52" />
+            <div className="mt-3 space-y-2">
+              <div className="h-3.5 w-3/4 animate-pulse rounded bg-[#EFEAE2]" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-[#F5F1EB]" />
+              <div className="h-8 w-full animate-pulse rounded-lg bg-[#F5F1EB]" />
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
 
   if (products.length === 0) {
     return (

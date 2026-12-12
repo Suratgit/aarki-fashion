@@ -5,10 +5,7 @@ import { getActiveCategories } from '@/lib/categories'
 import { getActiveHomepageSlides } from '@/lib/homepage-slides'
 import { getActiveProducts } from '@/lib/products'
 import { HomeStorefront } from './components/home-storefront'
-import {
-  BESTSELLER_PRODUCTS,
-  SHOP_CATEGORIES,
-} from './data/storefront'
+import { SHOP_CATEGORIES } from './data/storefront'
 
 export const metadata: Metadata = {
   title: 'Aarki Fashions | Antique, Zircon, Kundan & 92.5 Silver',
@@ -40,7 +37,8 @@ export default function Home() {
         <HomeStorefront
           slides={[]}
           categories={SHOP_CATEGORIES}
-          products={BESTSELLER_PRODUCTS}
+          products={[]}
+          isLoading
         />
       }
     >

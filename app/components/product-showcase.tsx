@@ -20,6 +20,7 @@ type ProductShowcaseProps = {
   onToggleWishlist: (id: string) => void
   bagQuantities: Record<string, number>
   onAddToBag: (id: string) => void
+  isLoading?: boolean
 }
 
 /** Homepage trending & bestsellers showcase backed by `ProductCardGrid`. */
@@ -34,8 +35,10 @@ export function ProductShowcase({
   onToggleWishlist,
   bagQuantities,
   onAddToBag,
+  isLoading = false,
 }: ProductShowcaseProps) {
-  const activeProducts = products.length > 0 ? products : BESTSELLER_PRODUCTS
+  const activeProducts =
+    isLoading || products.length > 0 ? products : BESTSELLER_PRODUCTS
 
   const categoryTabs = categories.filter((cat) =>
     activeProducts.some((p) => p.categorySlug === cat.slug)
@@ -137,6 +140,8 @@ export function ProductShowcase({
 
         <ProductCardGrid
           products={filteredProducts}
+          isLoading={isLoading}
+          skeletonCount={4}
           wishlistedIds={wishlistedIds}
           onToggleWishlist={onToggleWishlist}
           bagQuantities={bagQuantities}

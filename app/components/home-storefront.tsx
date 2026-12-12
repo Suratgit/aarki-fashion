@@ -23,6 +23,7 @@ type HomeStorefrontProps = {
   slides?: HeroSlide[]
   categories?: CategoryItem[]
   products?: ProductItem[]
+  isLoading?: boolean
 }
 
 /** Interactive luxury jewellery homepage powered by Supabase PostgreSQL data. */
@@ -30,6 +31,7 @@ export function HomeStorefront({
   slides = [],
   categories = SHOP_CATEGORIES,
   products = BESTSELLER_PRODUCTS,
+  isLoading = false,
 }: HomeStorefrontProps) {
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('all')
   const [selectedCollection, setSelectedCollection] = useState<
@@ -61,7 +63,7 @@ export function HomeStorefront({
       />
 
       <main className="flex-1">
-        <HomeHero slides={slides} />
+        <HomeHero slides={slides} isLoading={isLoading} />
         <CategoryCollectionSections
           categories={categories}
           selectedCategorySlug={selectedCategorySlug}
@@ -86,6 +88,7 @@ export function HomeStorefront({
           onToggleWishlist={handleToggleWishlist}
           bagQuantities={bagQuantities}
           onAddToBag={handleAddToBag}
+          isLoading={isLoading}
         />
         <BoutiqueLocator />
       </main>

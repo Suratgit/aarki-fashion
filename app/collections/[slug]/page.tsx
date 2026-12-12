@@ -100,10 +100,11 @@ export default function CollectionPage({
       fallback={
         <CollectionBrowser
           slug="all"
-          categoryName="Loading Collection..."
+          categoryName="All Jewellery"
           categories={SHOP_CATEGORIES}
           products={[]}
           initialSort="created-descending"
+          isLoading
         />
       }
     >
