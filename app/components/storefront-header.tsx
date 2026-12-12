@@ -233,7 +233,7 @@ export function StorefrontHeader({
                 className="inline-flex items-center gap-1.5 font-medium hover:text-[#C81E42]"
               >
                 <span className="h-2 w-2 rounded-full bg-[#D96B82]" />
-                <span>100 Stores Nearby</span>
+                <span>1330 Stores Nearby</span>
               </Link>
               <button
                 type="button"

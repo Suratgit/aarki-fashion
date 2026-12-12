@@ -55,7 +55,7 @@ export function WhatsAppWidget() {
         <div
           role="dialog"
           aria-label="WhatsApp Direct Message"
-          className="w-[260px] overflow-hidden rounded-2xl border border-[#E8DFD3] bg-white shadow-xl sm:w-[280px]"
+          className="w-65 overflow-hidden rounded-2xl border border-[#E8DFD3] bg-white shadow-xl sm:w-70"
         >
           {/* Compact header */}
           <div className="flex items-center justify-between bg-linear-to-r from-[#128C7E] to-[#075E54] px-3.5 py-2.5 text-white">
