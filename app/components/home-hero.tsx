@@ -6,7 +6,7 @@ import type { HeroSlide } from '@/app/data/storefront'
 import { useAuthUser } from '@/app/hooks/use-auth-user'
 
 const TRUST_BADGES = [
-  '20 Lakh+ Happy Customers',
+  'Thousands of Happy Customers',
   '100+ Retail Boutiques',
   '92.5 Certified Silver',
   '15-Day Easy Returns',
