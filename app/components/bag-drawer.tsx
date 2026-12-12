@@ -62,6 +62,7 @@ export function BagDrawer() {
     items,
     totalBagCount,
     subtotal,
+    totalMrp,
     totalSavings,
     shippingFee,
     estimatedTotal,
@@ -96,13 +97,20 @@ export function BagDrawer() {
   )
 
   useEffect(() => {
+    if (!isBagOpen) return
+    let cancelled = false
     fetch('/api/payments/razorpay', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { enabled?: boolean } | null) => {
-        if (data?.enabled) setRazorpayEnabled(true)
+        if (!cancelled) {
+          setRazorpayEnabled(Boolean(data?.enabled))
+        }
       })
       .catch(() => {})
-  }, [])
+    return () => {
+      cancelled = true
+    }
+  }, [isBagOpen])
 
   useEffect(() => {
     if (!isBagOpen) return
@@ -242,7 +250,7 @@ export function BagDrawer() {
     setFormError(null)
     setIsSubmittingOrder(true)
 
-    if (paymentMethod === 'upi' && razorpayEnabled) {
+    if (paymentMethod === 'upi') {
       try {
         const [scriptLoaded, orderRes] = await Promise.all([
           loadRazorpayCheckoutScript(),
@@ -252,7 +260,9 @@ export function BagDrawer() {
             body: JSON.stringify({ amount: estimatedTotal }),
           }),
         ])
-        const orderPayload = (await orderRes.json()) as {
+        const orderPayload = (await orderRes
+          .json()
+          .catch(() => ({}))) as {
           keyId?: string
           orderId?: string
           amount?: number
@@ -260,16 +270,19 @@ export function BagDrawer() {
           error?: string
         }
 
-        if (
-          !scriptLoaded ||
-          !orderRes.ok ||
-          !orderPayload.keyId ||
-          !orderPayload.orderId ||
-          !window.Razorpay
-        ) {
+        if (!orderRes.ok || !orderPayload.keyId || !orderPayload.orderId) {
           setIsSubmittingOrder(false)
           setFormError(
-            orderPayload.error ?? 'Unable to open Razorpay payment gateway.'
+            orderPayload.error ??
+              'Online payment gateway is unavailable on this server right now. Please restart the server if keys were just updated, or select Cash on Delivery.'
+          )
+          return
+        }
+
+        if (!scriptLoaded || !window.Razorpay) {
+          setIsSubmittingOrder(false)
+          setFormError(
+            'Unable to load Razorpay Checkout script. Please check your internet connection or disable any script/ad blocker and try again.'
           )
           return
         }
@@ -282,9 +295,9 @@ export function BagDrawer() {
           description: `Jewellery Order (${totalBagCount} items)`,
           order_id: orderPayload.orderId,
           prefill: {
-            name: cleanName,
-            email: user?.email ?? undefined,
-            contact: cleanPhone,
+            name: "Test Customer",
+            email: "test@example.com",
+            contact: "9999999999"
           },
           theme: { color: '#8B1E2B' },
           modal: {
@@ -619,7 +632,12 @@ export function BagDrawer() {
                           : 'border-[#DDD3C5] bg-white text-[#44403C]'
                       }`}
                     >
-                      {razorpayEnabled ? 'Pay Online (UPI / Card)' : 'UPI / Card'}
+                      Pay Online (UPI / Card)
+                      {!razorpayEnabled && (
+                        <span className="mt-0.5 block text-[10px] font-normal text-[#78716C]">
+                          Requires live gateway config
+                        </span>
+                      )}
                     </button>
                   </div>
                 </div>
@@ -640,7 +658,7 @@ export function BagDrawer() {
               >
                 {isSubmittingOrder
                   ? 'Processing Order...'
-                  : paymentMethod === 'upi' && razorpayEnabled
+                  : paymentMethod === 'upi'
                     ? `Pay & Place Order · ₹${estimatedTotal.toLocaleString('en-IN')}`
                     : `Place Order · ₹${estimatedTotal.toLocaleString('en-IN')}`}
               </button>
@@ -784,14 +802,14 @@ export function BagDrawer() {
             <div className="border-t border-[#E8DFD3] bg-[#FCFBF9] px-5 py-4">
               <div className="space-y-1.5 text-xs text-[#57534E]">
                 <div className="flex items-center justify-between">
-                  <span>Subtotal</span>
+                  <span>{totalSavings > 0 ? 'Total MRP' : 'Subtotal'}</span>
                   <span className="font-medium text-[#1C1917]">
-                    ₹{subtotal.toLocaleString('en-IN')}
+                    ₹{(totalSavings > 0 ? totalMrp : subtotal).toLocaleString('en-IN')}
                   </span>
                 </div>
                 {totalSavings > 0 && (
                   <div className="flex items-center justify-between text-[#166534]">
-                    <span>Bag Savings</span>
+                    <span>Discount on MRP</span>
                     <span className="font-semibold">
                       -₹{totalSavings.toLocaleString('en-IN')}
                     </span>

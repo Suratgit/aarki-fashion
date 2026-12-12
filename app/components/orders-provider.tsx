@@ -14,7 +14,12 @@ import type { ProductItem } from '@/app/data/storefront'
 import { createLocalArrayStore } from '@/app/hooks/create-local-array-store'
 import { useAuthUser } from '@/app/hooks/use-auth-user'
 
-export type OrderStatus = 'Confirmed' | 'Preparing' | 'Cancelled'
+export type OrderStatus =
+  | 'Confirmed'
+  | 'Preparing'
+  | 'Shipped'
+  | 'Delivered'
+  | 'Cancelled'
 
 export type OrderLineItem = {
   id: string
@@ -115,6 +120,8 @@ function isValidPlacedOrder(value: unknown): value is PlacedOrder {
     Number.isFinite(record.placedAt) &&
     (record.status === 'Confirmed' ||
       record.status === 'Preparing' ||
+      record.status === 'Shipped' ||
+      record.status === 'Delivered' ||
       record.status === 'Cancelled') &&
     typeof record.customerName === 'string' &&
     (record.customerEmail === null ||

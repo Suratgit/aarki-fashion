@@ -15,6 +15,8 @@ import { StorefrontHeader } from './storefront-header'
 const STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
   Confirmed: 'border-[#BBF7D0] bg-[#ECFDF3] text-[#166534]',
   Preparing: 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]',
+  Shipped: 'border-[#BFDBFE] bg-[#EFF6FF] text-[#1E40AF]',
+  Delivered: 'border-[#C7D2FE] bg-[#EEF2FF] text-[#3730A3]',
   Cancelled: 'border-[#E8DFD3] bg-[#F5F2ED] text-[#78716C]',
 }
 
@@ -192,7 +194,16 @@ export function OrdersView() {
             <>
               {/* Filter Tabs */}
               <div className="mb-6 flex flex-wrap items-center gap-2">
-                {(['all', 'Confirmed', 'Cancelled'] as const).map((tab) => {
+                {(
+                  [
+                    'all',
+                    'Confirmed',
+                    'Preparing',
+                    'Shipped',
+                    'Delivered',
+                    'Cancelled',
+                  ] as const
+                ).map((tab) => {
                   const active = statusFilter === tab
                   return (
                     <button
@@ -342,16 +353,23 @@ export function OrdersView() {
                             <div className="space-y-1 border-t border-[#EFEAE2] pt-3 text-[#57534E]">
                               <div className="flex justify-between">
                                 <span>
-                                  Subtotal ({order.itemCount}{' '}
+                                  {order.totalSavings > 0
+                                    ? 'Total MRP'
+                                    : 'Subtotal'}{' '}
+                                  ({order.itemCount}{' '}
                                   {order.itemCount === 1 ? 'item' : 'items'})
                                 </span>
                                 <span className="font-medium text-[#1C1917]">
-                                  ₹{order.subtotal.toLocaleString('en-IN')}
+                                  ₹
+                                  {(order.totalSavings > 0
+                                    ? order.subtotal + order.totalSavings
+                                    : order.subtotal
+                                  ).toLocaleString('en-IN')}
                                 </span>
                               </div>
                               {order.totalSavings > 0 && (
                                 <div className="flex justify-between text-[#166534]">
-                                  <span>Savings</span>
+                                  <span>Discount on MRP</span>
                                   <span>
                                     -₹
                                     {order.totalSavings.toLocaleString('en-IN')}
@@ -391,7 +409,8 @@ export function OrdersView() {
                             >
                               Reorder to Bag
                             </button>
-                            {order.status !== 'Cancelled' && (
+                            {(order.status === 'Confirmed' ||
+                              order.status === 'Preparing') && (
                               <button
                                 type="button"
                                 onClick={() => cancelOrder(order.orderNumber)}
