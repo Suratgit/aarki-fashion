@@ -11,12 +11,12 @@ export const metadata: Metadata = {
 
 const BRAND_MILESTONES = [
   {
-    value: '100+',
+    value: '100+',  
     label: 'Boutique Studios',
     detail: 'Curated bridal & festive destinations across India.',
   },
   {
-    value: '20 Lakh+',
+    value: 'Thousands of',
     label: 'Happy Shoppers',
     detail: 'Trusted for weddings, festivals, and everyday wear.',
   },
