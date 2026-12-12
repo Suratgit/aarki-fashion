@@ -12,7 +12,12 @@ import {
   type ReactNode,
 } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
-import { createLocalArrayStore } from '@/app/hooks/create-local-array-store'
+import {
+  createLocalArrayStore,
+  loadAndMergeCloudCollection,
+  pushCloudCollection,
+} from '@/app/hooks/create-local-array-store'
+import { useAuthUser } from '@/app/hooks/use-auth-user'
 import { BagDrawer } from './bag-drawer'
 
 export const FREE_SHIPPING_THRESHOLD = 499
@@ -100,6 +105,7 @@ const bagStore = createLocalArrayStore<BagItem>(
 
 /** Provides persistent shopping bag state across all storefront routes. */
 export function BagProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuthUser()
   const items = useSyncExternalStore(
     bagStore.subscribe,
     bagStore.getSnapshot,
@@ -116,6 +122,56 @@ export function BagProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [])
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    const controller = new AbortController()
+
+    void loadAndMergeCloudCollection<BagItem>(
+      '/api/bag',
+      bagStore.getSnapshot(),
+      (local, remote) => {
+        const merged = new Map<string, BagItem>()
+        for (const item of remote) {
+          if (isValidBagItem(item)) merged.set(item.id, item)
+        }
+        for (const item of local) {
+          const existing = merged.get(item.id)
+          if (existing) {
+            const maxQty = Math.max(1, item.stockQuantity || existing.stockQuantity)
+            merged.set(item.id, {
+              ...item,
+              quantity: Math.min(maxQty, Math.max(existing.quantity, item.quantity)),
+            })
+          } else {
+            merged.set(item.id, item)
+          }
+        }
+        return Array.from(merged.values())
+      },
+      controller.signal
+    ).then((res) => {
+      if (active && res?.storage === 'database') {
+        bagStore.writeItems(res.items)
+      }
+    })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [user])
+
+  const commitBagItems = useCallback(
+    (nextItems: BagItem[]) => {
+      bagStore.writeItems(nextItems)
+      if (user) {
+        void pushCloudCollection('/api/bag', nextItems)
+      }
+    },
+    [user]
+  )
 
   const openBag = useCallback(() => setIsBagOpen(true), [])
   const closeBag = useCallback(() => setIsBagOpen(false), [])
@@ -172,7 +228,7 @@ export function BagProvider({ children }: { children: ReactNode }) {
         ]
       }
 
-      bagStore.writeItems(nextItems)
+      commitBagItems(nextItems)
 
       setLastAddedId(product.id)
       if (addedTimerRef.current) {
@@ -186,33 +242,39 @@ export function BagProvider({ children }: { children: ReactNode }) {
         setIsBagOpen(true)
       }
     },
-    []
+    [commitBagItems]
   )
 
-  const updateQuantity = useCallback((id: string, quantity: number) => {
-    const prev = bagStore.getSnapshot()
-    const nextItems =
-      quantity <= 0
-        ? prev.filter((item) => item.id !== id)
-        : prev.map((item) => {
-            if (item.id !== id) return item
-            const maxQty = Math.max(1, item.stockQuantity || quantity)
-            return {
-              ...item,
-              quantity: Math.min(maxQty, Math.floor(quantity)),
-            }
-          })
-    bagStore.writeItems(nextItems)
-  }, [])
+  const updateQuantity = useCallback(
+    (id: string, quantity: number) => {
+      const prev = bagStore.getSnapshot()
+      const nextItems =
+        quantity <= 0
+          ? prev.filter((item) => item.id !== id)
+          : prev.map((item) => {
+              if (item.id !== id) return item
+              const maxQty = Math.max(1, item.stockQuantity || quantity)
+              return {
+                ...item,
+                quantity: Math.min(maxQty, Math.floor(quantity)),
+              }
+            })
+      commitBagItems(nextItems)
+    },
+    [commitBagItems]
+  )
 
-  const removeItem = useCallback((id: string) => {
-    const prev = bagStore.getSnapshot()
-    bagStore.writeItems(prev.filter((item) => item.id !== id))
-  }, [])
+  const removeItem = useCallback(
+    (id: string) => {
+      const prev = bagStore.getSnapshot()
+      commitBagItems(prev.filter((item) => item.id !== id))
+    },
+    [commitBagItems]
+  )
 
   const clearBag = useCallback(() => {
-    bagStore.writeItems(EMPTY_BAG)
-  }, [])
+    commitBagItems(EMPTY_BAG)
+  }, [commitBagItems])
 
   const bagQuantities = useMemo(() => {
     const map: Record<string, number> = {}

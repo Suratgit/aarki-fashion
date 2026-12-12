@@ -9,12 +9,34 @@ import { BrandLogo } from './brand-logo'
 export function StorefrontFooter() {
   const [email, setEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
+  const [isSubscribing, setIsSubscribing] = useState(false)
+  const [subscribeError, setSubscribeError] = useState<string | null>(null)
 
-  const handleSubscribe = (e: FormEvent) => {
+  const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault()
-    if (email.trim()) {
+    if (isSubscribing) return
+    const cleanEmail = email.trim()
+    if (!cleanEmail) return
+
+    setSubscribeError(null)
+    setIsSubscribing(true)
+    try {
+      const res = await fetch('/api/newsletter', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
+      })
+      const payload = (await res.json()) as { error?: string }
+      setIsSubscribing(false)
+      if (!res.ok) {
+        setSubscribeError(payload.error ?? 'Could not subscribe right now.')
+        return
+      }
       setSubscribed(true)
       setEmail('')
+    } catch {
+      setIsSubscribing(false)
+      setSubscribeError('Network error. Please try again.')
     }
   }
 
@@ -128,23 +150,29 @@ export function StorefrontFooter() {
               Thank you for subscribing to our seasonal edit.
             </p>
           ) : (
-            <form onSubmit={handleSubscribe} className="mt-3 flex gap-2">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email"
-                aria-label="Email address for newsletter"
-                className="w-full rounded-lg border border-[#44403C] bg-[#292524] px-3 py-2 text-xs text-white placeholder:text-[#78716C] focus:border-[#E5C687] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="shrink-0 rounded-lg bg-[#8B1E2B] px-3.5 py-2 text-xs font-semibold tracking-[0.12em] text-white uppercase transition hover:bg-[#A32635]"
-              >
-                Join
-              </button>
-            </form>
+            <div className="mt-3 space-y-2">
+              <form onSubmit={handleSubscribe} className="flex gap-2">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  aria-label="Email address for newsletter"
+                  className="w-full rounded-lg border border-[#44403C] bg-[#292524] px-3 py-2 text-xs text-white placeholder:text-[#78716C] focus:border-[#E5C687] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubscribing}
+                  className="shrink-0 rounded-lg bg-[#8B1E2B] px-3.5 py-2 text-xs font-semibold tracking-[0.12em] text-white uppercase transition hover:bg-[#A32635] disabled:opacity-60"
+                >
+                  {isSubscribing ? '...' : 'Join'}
+                </button>
+              </form>
+              {subscribeError && (
+                <p className="text-[11px] text-[#FCA5A5]">{subscribeError}</p>
+              )}
+            </div>
           )}
         </div>
       </div>

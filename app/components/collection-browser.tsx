@@ -42,6 +42,7 @@ type CollectionBrowserProps = {
   categories: CategoryItem[]
   products: ProductItem[]
   initialSort: SortOption
+  initialQuery?: string
   isLoading?: boolean
 }
 
@@ -70,6 +71,7 @@ export function CollectionBrowser({
   categories,
   products,
   initialSort,
+  initialQuery = '',
   isLoading = false,
 }: CollectionBrowserProps) {
   const router = useRouter()
@@ -81,8 +83,8 @@ export function CollectionBrowser({
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([])
   const [selectedColors, setSelectedColors] = useState<string[]>([])
   const [selectedStones, setSelectedStones] = useState<string[]>([])
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialQuery))
+  const [searchQuery, setSearchQuery] = useState(initialQuery)
   const [mobileSheet, setMobileSheet] = useState<'sort' | 'filter' | null>(null)
   const [cityIndex, setCityIndex] = useState(0)
   const { wishlistedIds, wishlistCount, toggleWishlist, openWishlist } =
@@ -540,23 +542,41 @@ export function CollectionBrowser({
         {/* Product Grid & Desktop Sidebar */}
         <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 lg:py-8">
           <div className="mb-6 hidden items-center justify-between gap-3 rounded-xl border border-[#E8DFD3] bg-white px-4 py-3 lg:flex">
-            <p className="text-xs text-[#57534E]">
-              {isLoading ? (
-                <span>Loading collection...</span>
-              ) : (
-                <>
-                  Showing{' '}
-                  <span className="font-semibold text-[#1C1917]">
-                    {filteredAndSortedProducts.length}
-                  </span>{' '}
-                  of{' '}
-                  <span className="font-semibold text-[#1C1917]">
-                    {products.length}
-                  </span>{' '}
-                  pieces
-                </>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[#57534E]">
+                {isLoading ? (
+                  <span>Loading collection...</span>
+                ) : (
+                  <>
+                    Showing{' '}
+                    <span className="font-semibold text-[#1C1917]">
+                      {filteredAndSortedProducts.length}
+                    </span>{' '}
+                    of{' '}
+                    <span className="font-semibold text-[#1C1917]">
+                      {products.length}
+                    </span>{' '}
+                    pieces
+                  </>
+                )}
+              </p>
+
+              {searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('')
+                    router.replace(`/collections/${slug}?sort_by=${sortBy}`, {
+                      scroll: false,
+                    })
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#8B1E2B]/30 bg-[#FDF3F4] px-3 py-1 text-xs font-semibold text-[#8B1E2B] hover:bg-[#8B1E2B] hover:text-white"
+                >
+                  <span>Search: &ldquo;{searchQuery.trim()}&rdquo;</span>
+                  <span aria-hidden="true">×</span>
+                </button>
               )}
-            </p>
+            </div>
 
             <div className="flex items-center gap-2.5">
               <label

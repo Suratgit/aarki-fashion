@@ -7,12 +7,13 @@ export type WhatsAppBagLine = {
   price: number
 }
 
-/** Extracts digits from NEXT_PUBLIC_WHATSAPP_NUMBER (country code + number, no '+'). */
+/** Extracts digits from NEXT_PUBLIC_WHATSAPP_NUMBER, auto-prefixing 91 for 10-digit Indian numbers. */
 export function getWhatsAppNumber(): string | null {
   const raw = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.trim()
   if (!raw || /x/i.test(raw)) return null
   const digits = raw.replace(/\D/g, '')
-  return digits.length >= 10 ? digits : null
+  if (digits.length === 10) return `91${digits}`
+  return digits.length >= 11 ? digits : null
 }
 
 /** Returns true when a real WhatsApp recipient number is configured in env. */

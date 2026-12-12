@@ -4,13 +4,19 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
-import { createLocalArrayStore } from '@/app/hooks/create-local-array-store'
+import {
+  createLocalArrayStore,
+  loadAndMergeCloudCollection,
+  pushCloudCollection,
+} from '@/app/hooks/create-local-array-store'
+import { useAuthUser } from '@/app/hooks/use-auth-user'
 import { WishlistDrawer } from './wishlist-drawer'
 
 export type WishlistItem = {
@@ -117,12 +123,56 @@ export function wishlistItemToProduct(item: WishlistItem): ProductItem {
 
 /** Provides persistent wishlist state across all storefront routes. */
 export function WishlistProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuthUser()
   const items = useSyncExternalStore(
     wishlistStore.subscribe,
     wishlistStore.getSnapshot,
     wishlistStore.getServerSnapshot
   )
   const [isWishlistOpen, setIsWishlistOpen] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    let active = true
+    const controller = new AbortController()
+
+    void loadAndMergeCloudCollection<WishlistItem>(
+      '/api/wishlist',
+      wishlistStore.getSnapshot(),
+      (local, remote) => {
+        const merged = new Map<string, WishlistItem>()
+        for (const item of remote) {
+          if (isValidWishlistItem(item)) merged.set(item.id, item)
+        }
+        for (const item of local) {
+          if (!merged.has(item.id)) {
+            merged.set(item.id, item)
+          }
+        }
+        return Array.from(merged.values()).sort((a, b) => b.addedAt - a.addedAt)
+      },
+      controller.signal
+    ).then((res) => {
+      if (active && res?.storage === 'database') {
+        wishlistStore.writeItems(res.items)
+      }
+    })
+
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [user])
+
+  const commitWishlistItems = useCallback(
+    (nextItems: WishlistItem[]) => {
+      wishlistStore.writeItems(nextItems)
+      if (user) {
+        void pushCloudCollection('/api/wishlist', nextItems)
+      }
+    },
+    [user]
+  )
 
   const openWishlist = useCallback(() => setIsWishlistOpen(true), [])
   const closeWishlist = useCallback(() => setIsWishlistOpen(false), [])
@@ -134,48 +184,54 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     [wishlistedIds]
   )
 
-  const toggleWishlist = useCallback((product: ProductItem) => {
-    const prev = wishlistStore.getSnapshot()
-    const exists = prev.some((item) => item.id === product.id)
+  const toggleWishlist = useCallback(
+    (product: ProductItem) => {
+      const prev = wishlistStore.getSnapshot()
+      const exists = prev.some((item) => item.id === product.id)
 
-    if (exists) {
-      wishlistStore.writeItems(prev.filter((item) => item.id !== product.id))
-      return false
-    }
+      if (exists) {
+        commitWishlistItems(prev.filter((item) => item.id !== product.id))
+        return false
+      }
 
-    const primaryImage =
-      product.images.find((img) => img.isPrimary)?.imageUrl ??
-      product.images[0]?.imageUrl ??
-      null
+      const primaryImage =
+        product.images.find((img) => img.isPrimary)?.imageUrl ??
+        product.images[0]?.imageUrl ??
+        null
 
-    const nextItem: WishlistItem = {
-      id: product.id,
-      slug: product.slug,
-      categorySlug: product.categorySlug,
-      categoryName: product.categoryName,
-      sku: product.sku,
-      name: product.name,
-      finish: product.finish,
-      price: product.price,
-      mrp: product.mrp,
-      stockQuantity: product.stockQuantity,
-      imageUrl: primaryImage,
-      swatch: product.swatch,
-      addedAt: Date.now(),
-    }
+      const nextItem: WishlistItem = {
+        id: product.id,
+        slug: product.slug,
+        categorySlug: product.categorySlug,
+        categoryName: product.categoryName,
+        sku: product.sku,
+        name: product.name,
+        finish: product.finish,
+        price: product.price,
+        mrp: product.mrp,
+        stockQuantity: product.stockQuantity,
+        imageUrl: primaryImage,
+        swatch: product.swatch,
+        addedAt: Date.now(),
+      }
 
-    wishlistStore.writeItems([nextItem, ...prev])
-    return true
-  }, [])
+      commitWishlistItems([nextItem, ...prev])
+      return true
+    },
+    [commitWishlistItems]
+  )
 
-  const removeWishlistItem = useCallback((id: string) => {
-    const prev = wishlistStore.getSnapshot()
-    wishlistStore.writeItems(prev.filter((item) => item.id !== id))
-  }, [])
+  const removeWishlistItem = useCallback(
+    (id: string) => {
+      const prev = wishlistStore.getSnapshot()
+      commitWishlistItems(prev.filter((item) => item.id !== id))
+    },
+    [commitWishlistItems]
+  )
 
   const clearWishlist = useCallback(() => {
-    wishlistStore.writeItems([])
-  }, [])
+    commitWishlistItems([])
+  }, [commitWishlistItems])
 
   const value = useMemo<WishlistContextValue>(
     () => ({

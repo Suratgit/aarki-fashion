@@ -70,3 +70,44 @@ export function createLocalArrayStore<T>(
     subscribe,
   }
 }
+
+/** Pushes an updated local array snapshot to an authenticated cloud endpoint. */
+export async function pushCloudCollection<T>(endpoint: string, items: T[]): Promise<void> {
+  try {
+    await fetch(endpoint, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items }),
+    })
+  } catch {
+    // Ignore transient network errors; localStorage retains the authoritative client state.
+  }
+}
+
+/** Loads and merges cloud collection items with local browser items upon login. */
+export async function loadAndMergeCloudCollection<T extends { id: string }>(
+  endpoint: string,
+  localItems: T[],
+  mergeItems: (local: T[], remote: T[]) => T[],
+  signal?: AbortSignal
+): Promise<{ storage: 'database' | 'local'; items: T[] } | null> {
+  try {
+    const res = await fetch(endpoint, { cache: 'no-store', signal })
+    if (!res.ok) return null
+    const payload = (await res.json()) as {
+      storage?: 'database' | 'local'
+      items?: T[]
+    }
+    if (payload.storage !== 'database') {
+      return { storage: 'local', items: localItems }
+    }
+    const remoteItems = Array.isArray(payload.items) ? payload.items : []
+    const merged = mergeItems(localItems, remoteItems)
+    if (merged.length !== remoteItems.length || localItems.length > 0) {
+      await pushCloudCollection(endpoint, merged)
+    }
+    return { storage: 'database', items: merged }
+  } catch {
+    return null
+  }
+}

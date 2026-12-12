@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { SavedAddress } from '@/app/data/addresses'
 import {
@@ -28,6 +29,33 @@ type ConfirmedOrder = {
   paymentMethod: string
 }
 
+type RazorpaySuccessResponse = {
+  razorpay_order_id: string
+  razorpay_payment_id: string
+  razorpay_signature: string
+}
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void
+    }
+  }
+}
+
+function loadRazorpayCheckoutScript(): Promise<boolean> {
+  if (typeof window === 'undefined') return Promise.resolve(false)
+  if (window.Razorpay) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.async = true
+    script.onload = () => resolve(Boolean(window.Razorpay))
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
+
 /** Slide-over shopping bag drawer with quantity controls, free-shipping progress, and checkout preview. */
 export function BagDrawer() {
   const {
@@ -46,9 +74,10 @@ export function BagDrawer() {
     clearBag,
   } = useBag()
 
+  const router = useRouter()
   const { user } = useAuthUser()
   const { addresses, defaultAddress } = useAddresses()
-  const { addOrder } = useOrders()
+  const { placeOrder } = useOrders()
 
   const [view, setView] = useState<DrawerView>('bag')
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
@@ -59,10 +88,21 @@ export function BagDrawer() {
   const [pincode, setPincode] = useState('')
   const [address, setAddress] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'upi'>('cod')
+  const [razorpayEnabled, setRazorpayEnabled] = useState(false)
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmedOrder, setConfirmedOrder] = useState<ConfirmedOrder | null>(
     null
   )
+
+  useEffect(() => {
+    fetch('/api/payments/razorpay', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { enabled?: boolean } | null) => {
+        if (data?.enabled) setRazorpayEnabled(true)
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     if (!isBagOpen) return
@@ -110,8 +150,10 @@ export function BagDrawer() {
     setView('checkout')
   }
 
-  const handlePlaceOrder = (e: FormEvent) => {
+  const handlePlaceOrder = async (e: FormEvent) => {
     e.preventDefault()
+    if (isSubmittingOrder) return
+
     const cleanName = customerName.trim()
     const cleanPhone = phone.replace(/\D/g, '')
     const cleanPincode = pincode.trim()
@@ -134,52 +176,139 @@ export function BagDrawer() {
       return
     }
 
-    const orderNumber = `AF-${Date.now().toString().slice(-6)}`
-    const resolvedPayment =
-      paymentMethod === 'cod' ? 'Cash on Delivery' : 'UPI / Card on Dispatch'
+    const orderItemsSnapshot = items.map((item) => ({
+      id: item.id,
+      slug: item.slug,
+      categorySlug: item.categorySlug,
+      categoryName: item.categoryName,
+      sku: item.sku,
+      name: item.name,
+      finish: item.finish,
+      price: item.price,
+      mrp: item.mrp,
+      imageUrl: item.imageUrl,
+      swatch: item.swatch,
+      quantity: item.quantity,
+    }))
 
-    addOrder({
-      orderNumber,
-      placedAt: Date.now(),
-      status: 'Confirmed',
-      customerName: cleanName,
-      customerEmail: user?.email ?? null,
-      phone: cleanPhone,
-      pincode: cleanPincode,
-      address: cleanAddress,
-      paymentMethod: resolvedPayment,
-      subtotal,
-      shippingFee,
-      totalSavings,
-      total: estimatedTotal,
-      itemCount: totalBagCount,
-      items: items.map((item) => ({
-        id: item.id,
-        slug: item.slug,
-        categorySlug: item.categorySlug,
-        categoryName: item.categoryName,
-        sku: item.sku,
-        name: item.name,
-        finish: item.finish,
-        price: item.price,
-        mrp: item.mrp,
-        imageUrl: item.imageUrl,
-        swatch: item.swatch,
-        quantity: item.quantity,
-      })),
-    })
+    const finalizeOrder = async (paymentDetails?: {
+      label: string
+      razorpayOrderId?: string
+      razorpayPaymentId?: string
+      razorpaySignature?: string
+    }) => {
+      const resolvedPayment =
+        paymentDetails?.label ??
+        (paymentMethod === 'cod' ? 'Cash on Delivery' : 'UPI / Card on Dispatch')
 
-    setConfirmedOrder({
-      orderNumber,
-      itemCount: totalBagCount,
-      total: estimatedTotal,
-      customerName: cleanName,
-      pincode: cleanPincode,
-      paymentMethod: resolvedPayment,
-    })
+      const result = await placeOrder({
+        customerName: cleanName,
+        customerEmail: user?.email ?? null,
+        phone: cleanPhone,
+        pincode: cleanPincode,
+        address: cleanAddress,
+        paymentMethod: resolvedPayment,
+        subtotal,
+        shippingFee,
+        totalSavings,
+        total: estimatedTotal,
+        itemCount: totalBagCount,
+        items: orderItemsSnapshot,
+        razorpayOrderId: paymentDetails?.razorpayOrderId,
+        razorpayPaymentId: paymentDetails?.razorpayPaymentId,
+        razorpaySignature: paymentDetails?.razorpaySignature,
+      })
+
+      setIsSubmittingOrder(false)
+      if (!result.ok) {
+        setFormError(result.error)
+        return
+      }
+
+      setConfirmedOrder({
+        orderNumber: result.orderNumber,
+        itemCount: totalBagCount,
+        total: result.total,
+        customerName: cleanName,
+        pincode: cleanPincode,
+        paymentMethod: resolvedPayment,
+      })
+      setFormError(null)
+      clearBag()
+      setView('confirmed')
+      router.refresh()
+    }
+
     setFormError(null)
-    clearBag()
-    setView('confirmed')
+    setIsSubmittingOrder(true)
+
+    if (paymentMethod === 'upi' && razorpayEnabled) {
+      try {
+        const [scriptLoaded, orderRes] = await Promise.all([
+          loadRazorpayCheckoutScript(),
+          fetch('/api/payments/razorpay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: estimatedTotal }),
+          }),
+        ])
+        const orderPayload = (await orderRes.json()) as {
+          keyId?: string
+          orderId?: string
+          amount?: number
+          currency?: string
+          error?: string
+        }
+
+        if (
+          !scriptLoaded ||
+          !orderRes.ok ||
+          !orderPayload.keyId ||
+          !orderPayload.orderId ||
+          !window.Razorpay
+        ) {
+          setIsSubmittingOrder(false)
+          setFormError(
+            orderPayload.error ?? 'Unable to open Razorpay payment gateway.'
+          )
+          return
+        }
+
+        const rz = new window.Razorpay({
+          key: orderPayload.keyId,
+          amount: orderPayload.amount,
+          currency: orderPayload.currency ?? 'INR',
+          name: 'Aarki Fashion',
+          description: `Jewellery Order (${totalBagCount} items)`,
+          order_id: orderPayload.orderId,
+          prefill: {
+            name: cleanName,
+            email: user?.email ?? undefined,
+            contact: cleanPhone,
+          },
+          theme: { color: '#8B1E2B' },
+          modal: {
+            ondismiss: () => setIsSubmittingOrder(false),
+          },
+          handler: (response: RazorpaySuccessResponse) => {
+            void finalizeOrder({
+              label: 'Razorpay Online (Paid)',
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            })
+          },
+        })
+        rz.open()
+        return
+      } catch {
+        setIsSubmittingOrder(false)
+        setFormError('Network error while launching payment checkout.')
+        return
+      }
+    }
+
+    await finalizeOrder()
   }
 
   const handleClose = () => {
@@ -490,7 +619,7 @@ export function BagDrawer() {
                           : 'border-[#DDD3C5] bg-white text-[#44403C]'
                       }`}
                     >
-                      UPI / Card
+                      {razorpayEnabled ? 'Pay Online (UPI / Card)' : 'UPI / Card'}
                     </button>
                   </div>
                 </div>
@@ -506,9 +635,14 @@ export function BagDrawer() {
             <div className="mt-5 border-t border-[#EFEAE2] pt-4">
               <button
                 type="submit"
-                className="w-full rounded-lg bg-[#8B1E2B] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520]"
+                disabled={isSubmittingOrder}
+                className="w-full rounded-lg bg-[#8B1E2B] px-5 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520] disabled:opacity-60"
               >
-                Place Order · ₹{estimatedTotal.toLocaleString('en-IN')}
+                {isSubmittingOrder
+                  ? 'Processing Order...'
+                  : paymentMethod === 'upi' && razorpayEnabled
+                    ? `Pay & Place Order · ₹${estimatedTotal.toLocaleString('en-IN')}`
+                    : `Place Order · ₹${estimatedTotal.toLocaleString('en-IN')}`}
               </button>
             </div>
           </form>

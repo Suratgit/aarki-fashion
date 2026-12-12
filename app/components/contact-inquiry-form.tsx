@@ -22,14 +22,17 @@ export function ContactInquiryForm() {
   const [phone, setPhone] = useState('')
   const [topic, setTopic] = useState<string>(INQUIRY_TOPICS[0])
   const [message, setMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submittedRef, setSubmittedRef] = useState<string | null>(null)
 
   const resolvedName = fullName || user?.fullName || user?.username || ''
   const resolvedEmail = email || user?.email || ''
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (isSubmitting) return
+
     const cleanName = resolvedName.trim()
     const cleanEmail = resolvedEmail.trim()
     const cleanPhone = phone.replace(/\D/g, '')
@@ -53,8 +56,37 @@ export function ContactInquiryForm() {
     }
 
     setError(null)
-    setSubmittedRef(`INQ-${Date.now().toString().slice(-6)}`)
-    setMessage('')
+    setIsSubmitting(true)
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          topic,
+          message: cleanMessage,
+        }),
+      })
+      const payload = (await res.json()) as {
+        inquiryRef?: string
+        error?: string
+      }
+
+      setIsSubmitting(false)
+      if (!res.ok) {
+        setError(payload.error ?? 'Could not submit inquiry right now.')
+        return
+      }
+
+      setSubmittedRef(payload.inquiryRef ?? `INQ-${Date.now().toString().slice(-6)}`)
+      setMessage('')
+    } catch {
+      setIsSubmitting(false)
+      setError('Network error while submitting your inquiry. Please try again.')
+    }
   }
 
   if (submittedRef) {
@@ -212,9 +244,10 @@ export function ContactInquiryForm() {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="submit"
-            className="w-full rounded-lg bg-[#8B1E2B] px-6 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520] sm:w-auto"
+            disabled={isSubmitting}
+            className="w-full rounded-lg bg-[#8B1E2B] px-6 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520] disabled:opacity-60 sm:w-auto"
           >
-            Submit Inquiry
+            {isSubmitting ? 'Submitting...' : 'Submit Inquiry'}
           </button>
 
           <a

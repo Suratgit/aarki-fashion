@@ -54,10 +54,10 @@ async function CollectionLoader({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ sort_by?: string }>
+  searchParams: Promise<{ sort_by?: string; q?: string }>
 }) {
   await connection()
-  const [{ slug }, { sort_by }, categories] = await Promise.all([
+  const [{ slug }, { sort_by, q }, categories] = await Promise.all([
     params,
     searchParams,
     getActiveCategories(),
@@ -77,13 +77,17 @@ async function CollectionLoader({
     ? allProducts
     : allProducts.filter((product) => product.categorySlug === slug)
 
+  const initialQuery = (q ?? '').trim()
+
   return (
     <CollectionBrowser
+      key={`${slug}:${initialQuery}`}
       slug={slug}
       categoryName={matchedCategory ? matchedCategory.name : 'All Jewellery'}
       categories={categories}
       products={scopedProducts}
       initialSort={normalizeSort(sort_by)}
+      initialQuery={initialQuery}
     />
   )
 }
@@ -93,7 +97,7 @@ export default function CollectionPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ sort_by?: string }>
+  searchParams: Promise<{ sort_by?: string; q?: string }>
 }) {
   return (
     <Suspense

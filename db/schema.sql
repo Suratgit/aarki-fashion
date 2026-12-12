@@ -593,3 +593,474 @@ BEGIN
       USING (auth.uid() = user_id);
   END IF;
 END $$;
+
+-- Customer orders & line items with stock deduction RPC
+CREATE TABLE IF NOT EXISTS public.orders (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  order_number TEXT NOT NULL UNIQUE,
+  user_id UUID REFERENCES auth.users (id) ON DELETE SET NULL,
+  customer_name TEXT NOT NULL CHECK (BTRIM(customer_name) <> ''),
+  customer_email TEXT,
+  phone VARCHAR(15) NOT NULL CHECK (phone ~ '^[0-9]{10}$'),
+  pincode CHAR(6) NOT NULL CHECK (pincode ~ '^[0-9]{6}$'),
+  address TEXT NOT NULL CHECK (BTRIM(address) <> ''),
+  payment_method TEXT NOT NULL,
+  payment_status TEXT NOT NULL DEFAULT 'Pending'
+    CHECK (payment_status IN ('Pending', 'Paid', 'Failed', 'Refunded')),
+  razorpay_order_id TEXT,
+  razorpay_payment_id TEXT,
+  status TEXT NOT NULL DEFAULT 'Confirmed'
+    CHECK (status IN ('Confirmed', 'Preparing', 'Shipped', 'Delivered', 'Cancelled')),
+  subtotal NUMERIC(12, 2) NOT NULL CHECK (subtotal >= 0),
+  shipping_fee NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (shipping_fee >= 0),
+  total_savings NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (total_savings >= 0),
+  total NUMERIC(12, 2) NOT NULL CHECK (total >= 0),
+  item_count INTEGER NOT NULL CHECK (item_count > 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS orders_user_id_created_idx
+  ON public.orders USING btree (user_id, created_at DESC);
+
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.order_items (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  order_id BIGINT NOT NULL REFERENCES public.orders (id) ON DELETE CASCADE,
+  product_id BIGINT REFERENCES public.products (id) ON DELETE SET NULL,
+  product_slug TEXT NOT NULL,
+  category_slug TEXT NOT NULL,
+  category_name TEXT NOT NULL,
+  sku TEXT NOT NULL,
+  name TEXT NOT NULL,
+  finish TEXT NOT NULL,
+  swatch TEXT NOT NULL DEFAULT '#C59B4F',
+  image_url TEXT,
+  unit_price NUMERIC(12, 2) NOT NULL CHECK (unit_price >= 0),
+  unit_mrp NUMERIC(12, 2),
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  line_total NUMERIC(12, 2) NOT NULL CHECK (line_total >= 0)
+);
+
+CREATE INDEX IF NOT EXISTS order_items_order_id_idx
+  ON public.order_items USING btree (order_id);
+
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'orders'
+      AND policyname = 'Users can view their own orders'
+  ) THEN
+    CREATE POLICY "Users can view their own orders"
+      ON public.orders
+      FOR SELECT
+      TO authenticated
+      USING (auth.uid() = user_id);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'order_items'
+      AND policyname = 'Users can view their own order items'
+  ) THEN
+    CREATE POLICY "Users can view their own order items"
+      ON public.order_items
+      FOR SELECT
+      TO authenticated
+      USING (
+        EXISTS (
+          SELECT 1
+          FROM public.orders o
+          WHERE o.id = order_id AND o.user_id = auth.uid()
+        )
+      );
+  END IF;
+END $$;
+
+-- Atomic server-side order creation & product stock deduction
+CREATE OR REPLACE FUNCTION public.place_storefront_order(
+  p_customer_name TEXT,
+  p_customer_email TEXT,
+  p_phone TEXT,
+  p_pincode TEXT,
+  p_address TEXT,
+  p_payment_method TEXT,
+  p_payment_status TEXT DEFAULT 'Pending',
+  p_razorpay_order_id TEXT DEFAULT NULL,
+  p_razorpay_payment_id TEXT DEFAULT NULL,
+  p_items JSONB DEFAULT '[]'::jsonb
+)
+RETURNS TABLE (
+  order_id BIGINT,
+  order_number TEXT,
+  subtotal NUMERIC,
+  shipping_fee NUMERIC,
+  total_savings NUMERIC,
+  total NUMERIC,
+  item_count INTEGER,
+  created_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id UUID := auth.uid();
+  v_order_number TEXT;
+  v_order_id BIGINT;
+  v_subtotal NUMERIC(12, 2) := 0;
+  v_savings NUMERIC(12, 2) := 0;
+  v_shipping NUMERIC(12, 2) := 0;
+  v_total NUMERIC(12, 2) := 0;
+  v_count INTEGER := 0;
+  v_created_at TIMESTAMPTZ;
+  v_item JSONB;
+  v_prod RECORD;
+  v_qty INTEGER;
+  v_unit_mrp NUMERIC(12, 2);
+  v_img TEXT;
+BEGIN
+  IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
+    RAISE EXCEPTION 'Cannot place an empty order.';
+  END IF;
+
+  v_order_number := 'AF-' || TO_CHAR(NOW(), 'YYMMDD') || '-' || LPAD(((EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::BIGINT % 10000)::TEXT, 4, '0');
+
+  -- First pass: lock products, verify stock, and compute trusted totals
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    v_qty := COALESCE((v_item ->> 'quantity')::INTEGER, 0);
+    IF v_qty <= 0 THEN
+      RAISE EXCEPTION 'Invalid item quantity.';
+    END IF;
+
+    SELECT
+      p.id,
+      p.slug,
+      p.sku,
+      p.name,
+      COALESCE(p.finish, 'Antique') AS finish,
+      p.selling_price,
+      p.mrp,
+      p.stock_quantity,
+      c.slug AS category_slug,
+      c.name AS category_name
+    INTO v_prod
+    FROM public.products p
+    JOIN public.categories c ON c.id = p.category_id
+    WHERE p.id = (v_item ->> 'productId')::BIGINT
+      AND p.is_active = TRUE
+    FOR UPDATE OF p;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'A selected product is no longer available.';
+    END IF;
+
+    IF v_prod.stock_quantity < v_qty THEN
+      RAISE EXCEPTION 'Only % left in stock for %.', v_prod.stock_quantity, v_prod.name;
+    END IF;
+
+    v_unit_mrp := COALESCE(v_prod.mrp, v_prod.selling_price);
+    v_subtotal := v_subtotal + (v_prod.selling_price * v_qty);
+    IF v_unit_mrp > v_prod.selling_price THEN
+      v_savings := v_savings + ((v_unit_mrp - v_prod.selling_price) * v_qty);
+    END IF;
+    v_count := v_count + v_qty;
+  END LOOP;
+
+  v_shipping := CASE WHEN v_subtotal >= 499 THEN 0 ELSE 49 END;
+  v_total := v_subtotal + v_shipping;
+
+  INSERT INTO public.orders (
+    order_number,
+    user_id,
+    customer_name,
+    customer_email,
+    phone,
+    pincode,
+    address,
+    payment_method,
+    payment_status,
+    razorpay_order_id,
+    razorpay_payment_id,
+    status,
+    subtotal,
+    shipping_fee,
+    total_savings,
+    total,
+    item_count
+  )
+  VALUES (
+    v_order_number,
+    v_user_id,
+    BTRIM(p_customer_name),
+    NULLIF(BTRIM(COALESCE(p_customer_email, '')), ''),
+    p_phone,
+    p_pincode,
+    BTRIM(p_address),
+    p_payment_method,
+    CASE WHEN p_payment_status IN ('Pending', 'Paid', 'Failed', 'Refunded') THEN p_payment_status ELSE 'Pending' END,
+    p_razorpay_order_id,
+    p_razorpay_payment_id,
+    'Confirmed',
+    v_subtotal,
+    v_shipping,
+    v_savings,
+    v_total,
+    v_count
+  )
+  RETURNING id, orders.created_at INTO v_order_id, v_created_at;
+
+  -- Second pass: insert order lines and deduct stock
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items)
+  LOOP
+    v_qty := (v_item ->> 'quantity')::INTEGER;
+
+    SELECT
+      p.id,
+      p.slug,
+      p.sku,
+      p.name,
+      COALESCE(p.finish, 'Antique') AS finish,
+      p.selling_price,
+      p.mrp,
+      c.slug AS category_slug,
+      c.name AS category_name
+    INTO v_prod
+    FROM public.products p
+    JOIN public.categories c ON c.id = p.category_id
+    WHERE p.id = (v_item ->> 'productId')::BIGINT;
+
+    SELECT pi.image_url INTO v_img
+    FROM public.product_images pi
+    WHERE pi.product_id = v_prod.id
+    ORDER BY pi.is_primary DESC, pi.sort_order ASC, pi.id ASC
+    LIMIT 1;
+
+    INSERT INTO public.order_items (
+      order_id,
+      product_id,
+      product_slug,
+      category_slug,
+      category_name,
+      sku,
+      name,
+      finish,
+      swatch,
+      image_url,
+      unit_price,
+      unit_mrp,
+      quantity,
+      line_total
+    )
+    VALUES (
+      v_order_id,
+      v_prod.id,
+      v_prod.slug,
+      v_prod.category_slug,
+      v_prod.category_name,
+      v_prod.sku,
+      v_prod.name,
+      v_prod.finish,
+      COALESCE(NULLIF(v_item ->> 'swatch', ''), '#C59B4F'),
+      v_img,
+      v_prod.selling_price,
+      v_prod.mrp,
+      v_qty,
+      v_prod.selling_price * v_qty
+    );
+
+    UPDATE public.products
+    SET stock_quantity = stock_quantity - v_qty
+    WHERE id = v_prod.id;
+  END LOOP;
+
+  RETURN QUERY
+  SELECT v_order_id, v_order_number, v_subtotal, v_shipping, v_savings, v_total, v_count, v_created_at;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.place_storefront_order(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.place_storefront_order(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB) TO anon, authenticated;
+
+-- Atomic order cancellation & stock restoration for signed-in order owner
+CREATE OR REPLACE FUNCTION public.cancel_storefront_order(p_order_number TEXT)
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_user_id UUID := auth.uid();
+  v_order RECORD;
+  v_line RECORD;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RETURN FALSE;
+  END IF;
+
+  SELECT id, status
+  INTO v_order
+  FROM public.orders
+  WHERE order_number = p_order_number AND user_id = v_user_id
+  FOR UPDATE;
+
+  IF NOT FOUND OR v_order.status = 'Cancelled' THEN
+    RETURN FALSE;
+  END IF;
+
+  UPDATE public.orders
+  SET status = 'Cancelled', updated_at = NOW()
+  WHERE id = v_order.id;
+
+  FOR v_line IN
+    SELECT product_id, quantity
+    FROM public.order_items
+    WHERE order_id = v_order.id AND product_id IS NOT NULL
+  LOOP
+    UPDATE public.products
+    SET stock_quantity = stock_quantity + v_line.quantity
+    WHERE id = v_line.product_id;
+  END LOOP;
+
+  RETURN TRUE;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.cancel_storefront_order(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.cancel_storefront_order(TEXT) TO authenticated;
+
+-- Cloud-synced wishlist per authenticated member
+CREATE TABLE IF NOT EXISTS public.user_wishlist_items (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL,
+  snapshot JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT user_wishlist_items_unique UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS user_wishlist_items_user_idx
+  ON public.user_wishlist_items USING btree (user_id, created_at DESC);
+
+ALTER TABLE public.user_wishlist_items ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_wishlist_items'
+      AND policyname = 'Users can manage their own wishlist'
+  ) THEN
+    CREATE POLICY "Users can manage their own wishlist"
+      ON public.user_wishlist_items
+      FOR ALL
+      TO authenticated
+      USING (auth.uid() = user_id)
+      WITH CHECK (auth.uid() = user_id);
+  END IF;
+END $$;
+
+-- Cloud-synced shopping bag per authenticated member
+CREATE TABLE IF NOT EXISTS public.user_bag_items (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  product_id TEXT NOT NULL,
+  quantity INTEGER NOT NULL CHECK (quantity > 0),
+  snapshot JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT user_bag_items_unique UNIQUE (user_id, product_id)
+);
+
+CREATE INDEX IF NOT EXISTS user_bag_items_user_idx
+  ON public.user_bag_items USING btree (user_id, updated_at DESC);
+
+ALTER TABLE public.user_bag_items ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_bag_items'
+      AND policyname = 'Users can manage their own shopping bag'
+  ) THEN
+    CREATE POLICY "Users can manage their own shopping bag"
+      ON public.user_bag_items
+      FOR ALL
+      TO authenticated
+      USING (auth.uid() = user_id)
+      WITH CHECK (auth.uid() = user_id);
+  END IF;
+END $$;
+
+-- Customer inquiries from Contact Us page (write-only for storefront visitors)
+CREATE TABLE IF NOT EXISTS public.contact_inquiries (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  inquiry_ref TEXT NOT NULL UNIQUE,
+  full_name TEXT NOT NULL CHECK (BTRIM(full_name) <> ''),
+  email TEXT NOT NULL CHECK (BTRIM(email) <> ''),
+  phone VARCHAR(15),
+  topic TEXT NOT NULL,
+  message TEXT NOT NULL CHECK (BTRIM(message) <> ''),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.contact_inquiries ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.contact_inquiries FROM PUBLIC, anon, authenticated;
+GRANT INSERT ON TABLE public.contact_inquiries TO anon, authenticated;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'contact_inquiries'
+      AND policyname = 'Storefront visitors can submit contact inquiries'
+  ) THEN
+    CREATE POLICY "Storefront visitors can submit contact inquiries"
+      ON public.contact_inquiries
+      FOR INSERT
+      TO anon, authenticated
+      WITH CHECK (TRUE);
+  END IF;
+END $$;
+
+-- Footer newsletter signups (write-only for storefront visitors)
+CREATE TABLE IF NOT EXISTS public.newsletter_subscribers (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  email TEXT NOT NULL CHECK (BTRIM(email) <> ''),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS newsletter_subscribers_email_lower_idx
+  ON public.newsletter_subscribers (LOWER(email));
+
+ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.newsletter_subscribers FROM PUBLIC, anon, authenticated;
+GRANT INSERT ON TABLE public.newsletter_subscribers TO anon, authenticated;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'newsletter_subscribers'
+      AND policyname = 'Storefront visitors can subscribe to newsletter'
+  ) THEN
+    CREATE POLICY "Storefront visitors can subscribe to newsletter"
+      ON public.newsletter_subscribers
+      FOR INSERT
+      TO anon, authenticated
+      WITH CHECK (TRUE);
+  END IF;
+END $$;
