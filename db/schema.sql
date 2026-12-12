@@ -516,3 +516,80 @@ FROM (
 ) AS s(menu_slug, column_heading, column_order, label, href, sort_order)
 JOIN public.nav_menu_items m ON m.slug = s.menu_slug
 WHERE NOT EXISTS (SELECT 1 FROM public.nav_submenu_links);
+
+-- Saved delivery addresses per authenticated member
+CREATE TABLE IF NOT EXISTS public.user_addresses (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  label TEXT NOT NULL DEFAULT 'Home' CHECK (BTRIM(label) <> ''),
+  recipient_name TEXT NOT NULL CHECK (BTRIM(recipient_name) <> ''),
+  phone VARCHAR(15) NOT NULL CHECK (phone ~ '^[0-9]{10}$'),
+  address_line TEXT NOT NULL CHECK (BTRIM(address_line) <> ''),
+  city TEXT NOT NULL CHECK (BTRIM(city) <> ''),
+  state TEXT NOT NULL CHECK (BTRIM(state) <> ''),
+  pincode CHAR(6) NOT NULL CHECK (pincode ~ '^[0-9]{6}$'),
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS user_addresses_user_id_idx
+  ON public.user_addresses USING btree (user_id, is_default DESC, created_at DESC);
+
+CREATE UNIQUE INDEX IF NOT EXISTS user_addresses_one_default_idx
+  ON public.user_addresses USING btree (user_id)
+  WHERE is_default;
+
+ALTER TABLE public.user_addresses ENABLE ROW LEVEL SECURITY;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_addresses'
+      AND policyname = 'Users can view their own addresses'
+  ) THEN
+    CREATE POLICY "Users can view their own addresses"
+      ON public.user_addresses
+      FOR SELECT
+      USING (auth.uid() = user_id);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_addresses'
+      AND policyname = 'Users can insert their own addresses'
+  ) THEN
+    CREATE POLICY "Users can insert their own addresses"
+      ON public.user_addresses
+      FOR INSERT
+      WITH CHECK (auth.uid() = user_id);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_addresses'
+      AND policyname = 'Users can update their own addresses'
+  ) THEN
+    CREATE POLICY "Users can update their own addresses"
+      ON public.user_addresses
+      FOR UPDATE
+      USING (auth.uid() = user_id)
+      WITH CHECK (auth.uid() = user_id);
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_addresses'
+      AND policyname = 'Users can delete their own addresses'
+  ) THEN
+    CREATE POLICY "Users can delete their own addresses"
+      ON public.user_addresses
+      FOR DELETE
+      USING (auth.uid() = user_id);
+  END IF;
+END $$;

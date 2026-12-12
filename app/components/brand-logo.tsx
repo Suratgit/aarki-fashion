@@ -11,19 +11,20 @@ export function BrandLogo({ variant = 'light', className }: BrandLogoProps) {
 
   return (
     <span className="inline-flex shrink-0 items-center select-none">
-      <Image
-        src={
-          isDark
-            ? '/images/brand/aarki-logo-dark.webp'
-            : '/images/brand/aarki-logo-cropped.webp'
-        }
-        alt="Aarki Fashion Imitation Jewellery"
-        width={1200}
-        height={292}
-        unoptimized
-        preload={!isDark}
-        className={`h-10 w-auto object-contain sm:h-13 md:h-14 lg:h-16 xl:h-17.5 ${className ?? ''}`}
-      />
-    </span>
+  <Image
+    src={
+      isDark
+        ? "/images/brand/aarki-logo-dark.webp"
+        : "/images/brand/aarki-fashion-logo-final.webp"
+    }
+    alt="Aarki Fashion Imitation Jewellery"
+    width={1000}
+    height={400}
+    preload={!isDark}
+    className={`h-auto w-47.5 sm:w-57.5
+      md:w-65 lg:w-65.5 xl:w-60
+      object-contain ${className ?? ""}`}
+  />
+</span>
   )
 }

@@ -2,11 +2,20 @@
 
 import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
+import type { SavedAddress } from '@/app/data/addresses'
+import {
+  buildBagWhatsAppMessage,
+  buildOrderWhatsAppMessage,
+  buildWhatsAppUrl,
+} from '@/app/data/whatsapp'
 import { useAuthUser } from '@/app/hooks/use-auth-user'
+import { useAddresses } from './addresses-provider'
 import {
   FREE_SHIPPING_THRESHOLD,
   useBag,
 } from './bag-provider'
+import { useOrders } from './orders-provider'
+import { WhatsAppIcon } from './whatsapp-widget'
 
 type DrawerView = 'bag' | 'checkout' | 'confirmed'
 
@@ -38,8 +47,13 @@ export function BagDrawer() {
   } = useBag()
 
   const { user } = useAuthUser()
+  const { addresses, defaultAddress } = useAddresses()
+  const { addOrder } = useOrders()
 
   const [view, setView] = useState<DrawerView>('bag')
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
+    null
+  )
   const [customerName, setCustomerName] = useState('')
   const [phone, setPhone] = useState('')
   const [pincode, setPincode] = useState('')
@@ -78,8 +92,18 @@ export function BagDrawer() {
   const activeView: DrawerView =
     items.length > 0 && view === 'confirmed' ? 'bag' : view
 
+  const applySavedAddress = (addr: SavedAddress) => {
+    setSelectedAddressId(addr.id)
+    setCustomerName(addr.recipientName)
+    setPhone(addr.phone)
+    setPincode(addr.pincode)
+    setAddress(`${addr.addressLine}, ${addr.city}, ${addr.state}`)
+  }
+
   const handleOpenCheckout = () => {
-    if (!customerName && user) {
+    if (defaultAddress && !customerName && !address) {
+      applySavedAddress(defaultAddress)
+    } else if (!customerName && user) {
       setCustomerName(user.fullName || user.username)
     }
     setFormError(null)
@@ -111,14 +135,47 @@ export function BagDrawer() {
     }
 
     const orderNumber = `AF-${Date.now().toString().slice(-6)}`
+    const resolvedPayment =
+      paymentMethod === 'cod' ? 'Cash on Delivery' : 'UPI / Card on Dispatch'
+
+    addOrder({
+      orderNumber,
+      placedAt: Date.now(),
+      status: 'Confirmed',
+      customerName: cleanName,
+      customerEmail: user?.email ?? null,
+      phone: cleanPhone,
+      pincode: cleanPincode,
+      address: cleanAddress,
+      paymentMethod: resolvedPayment,
+      subtotal,
+      shippingFee,
+      totalSavings,
+      total: estimatedTotal,
+      itemCount: totalBagCount,
+      items: items.map((item) => ({
+        id: item.id,
+        slug: item.slug,
+        categorySlug: item.categorySlug,
+        categoryName: item.categoryName,
+        sku: item.sku,
+        name: item.name,
+        finish: item.finish,
+        price: item.price,
+        mrp: item.mrp,
+        imageUrl: item.imageUrl,
+        swatch: item.swatch,
+        quantity: item.quantity,
+      })),
+    })
+
     setConfirmedOrder({
       orderNumber,
       itemCount: totalBagCount,
       total: estimatedTotal,
       customerName: cleanName,
       pincode: cleanPincode,
-      paymentMethod:
-        paymentMethod === 'cod' ? 'Cash on Delivery' : 'UPI / Card on Dispatch',
+      paymentMethod: resolvedPayment,
     })
     setFormError(null)
     clearBag()
@@ -243,13 +300,38 @@ export function BagDrawer() {
               </span>{' '}
               has been recorded.
             </p>
-            <Link
-              href="/collections/all?sort_by=created-descending"
-              onClick={handleClose}
-              className="mt-6 w-full rounded-lg bg-[#8B1E2B] px-5 py-3 text-center text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520]"
-            >
-              Continue Shopping
-            </Link>
+            <div className="mt-6 flex w-full flex-col gap-2.5">
+              <Link
+                href="/orders"
+                onClick={handleClose}
+                className="w-full rounded-lg bg-[#8B1E2B] px-5 py-3 text-center text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520]"
+              >
+                View Placed Orders
+              </Link>
+              <a
+                href={buildWhatsAppUrl(
+                  buildOrderWhatsAppMessage({
+                    orderNumber: confirmedOrder.orderNumber,
+                    customerName: confirmedOrder.customerName,
+                    total: confirmedOrder.total,
+                    pincode: confirmedOrder.pincode,
+                  })
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#128C7E]/40 bg-[#ECFDF5] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[#065F46] uppercase transition hover:border-[#128C7E] hover:bg-[#D1FAE5]"
+              >
+                <WhatsAppIcon className="h-4 w-4 text-[#16A34A]" />
+                <span>Share Order on WhatsApp</span>
+              </a>
+              <Link
+                href="/collections/all?sort_by=created-descending"
+                onClick={handleClose}
+                className="w-full rounded-lg border border-[#DDD3C5] bg-white px-5 py-2.5 text-center text-xs font-semibold tracking-[0.14em] text-[#44403C] uppercase transition hover:border-[#8B1E2B] hover:text-[#8B1E2B]"
+              >
+                Continue Shopping
+              </Link>
+            </div>
           </div>
         ) : activeView === 'checkout' && items.length > 0 ? (
           <form
@@ -268,6 +350,43 @@ export function BagDrawer() {
                   </span>
                 </div>
               </div>
+
+              {addresses.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold tracking-[0.12em] text-[#44403C] uppercase">
+                      Saved Addresses
+                    </span>
+                    <Link
+                      href="/account"
+                      onClick={handleClose}
+                      className="font-semibold text-[#8B1E2B] hover:underline"
+                    >
+                      Manage →
+                    </Link>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {addresses.map((addr) => {
+                      const active = selectedAddressId === addr.id
+                      return (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => applySavedAddress(addr)}
+                          className={`rounded-lg border px-3 py-1.5 text-left text-[11px] transition ${
+                            active
+                              ? 'border-[#8B1E2B] bg-[#FDF3F4] text-[#8B1E2B]'
+                              : 'border-[#DDD3C5] bg-[#FAF7F2] text-[#292524] hover:border-[#8B1E2B]'
+                          }`}
+                        >
+                          <span className="font-semibold">{addr.label}</span> ·{' '}
+                          <span>{addr.pincode}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-3">
                 <div>
@@ -570,6 +689,17 @@ export function BagDrawer() {
                 >
                   Proceed to Checkout
                 </button>
+                <a
+                  href={buildWhatsAppUrl(
+                    buildBagWhatsAppMessage(items, estimatedTotal)
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#128C7E]/40 bg-[#ECFDF5] px-5 py-2.5 text-xs font-semibold tracking-[0.12em] text-[#065F46] uppercase transition hover:border-[#128C7E] hover:bg-[#D1FAE5]"
+                >
+                  <WhatsAppIcon className="h-4 w-4 text-[#16A34A]" />
+                  <span>Order via WhatsApp</span>
+                </a>
                 <button
                   type="button"
                   onClick={handleClose}

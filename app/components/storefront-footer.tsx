@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
+import { buildWhatsAppUrl } from '@/app/data/whatsapp'
 import { BrandLogo } from './brand-logo'
 
 /** Luxury storefront footer with newsletter subscription and account/policy links. */
@@ -60,8 +61,18 @@ export function StorefrontFooter() {
           </h3>
           <ul className="mt-3 space-y-2 text-xs text-[#D6D3D1]">
             <li>
+              <Link href="/account" className="hover:text-white">
+                My Account &amp; Addresses
+              </Link>
+            </li>
+            <li>
               <Link href="/login" className="hover:text-white">
                 Account Sign In
+              </Link>
+            </li>
+            <li>
+              <Link href="/orders" className="hover:text-white">
+                Placed Orders
               </Link>
             </li>
             <li>
@@ -83,6 +94,18 @@ export function StorefrontFooter() {
               <Link href="/contact-us" className="hover:text-white">
                 Contact Us
               </Link>
+            </li>
+            <li>
+              <a
+                href={buildWhatsAppUrl(
+                  'Hello Aarki Fashion! I would like assistance from your styling concierge.'
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#4ADE80] hover:text-white"
+              >
+                WhatsApp Concierge
+              </a>
             </li>
             <li>
               <Link href="/#wedding-store" className="hover:text-white">

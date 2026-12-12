@@ -11,6 +11,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "aarki-fashion/**",
     "next-env.d.ts",
   ]),
 ]);

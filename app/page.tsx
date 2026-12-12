@@ -7,7 +7,6 @@ import { getActiveProducts } from '@/lib/products'
 import { HomeStorefront } from './components/home-storefront'
 import {
   BESTSELLER_PRODUCTS,
-  HERO_SLIDES,
   SHOP_CATEGORIES,
 } from './data/storefront'
 
@@ -39,7 +38,7 @@ export default function Home() {
     <Suspense
       fallback={
         <HomeStorefront
-          slides={HERO_SLIDES}
+          slides={[]}
           categories={SHOP_CATEGORIES}
           products={BESTSELLER_PRODUCTS}
         />

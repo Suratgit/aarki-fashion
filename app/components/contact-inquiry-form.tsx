@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { buildWhatsAppUrl } from '@/app/data/whatsapp'
 import { useAuthUser } from '@/app/hooks/use-auth-user'
+import { WhatsAppIcon } from './whatsapp-widget'
 
 const INQUIRY_TOPICS = [
   'Bridal & Festive Styling',
@@ -207,12 +209,32 @@ export function ContactInquiryForm() {
           </p>
         )}
 
-        <button
-          type="submit"
-          className="w-full rounded-lg bg-[#8B1E2B] px-6 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520] sm:w-auto"
-        >
-          Submit Inquiry
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-[#8B1E2B] px-6 py-3 text-xs font-semibold tracking-[0.16em] text-white uppercase transition hover:bg-[#6E1520] sm:w-auto"
+          >
+            Submit Inquiry
+          </button>
+
+          <a
+            href={buildWhatsAppUrl(
+              [
+                `Hello Aarki Fashion! Topic: ${topic}.`,
+                resolvedName.trim() ? `Name: ${resolvedName.trim()}` : null,
+                message.trim() || 'Could we connect regarding this?',
+              ]
+                .filter(Boolean)
+                .join('\n')
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#128C7E]/40 bg-[#ECFDF5] px-5 py-3 text-xs font-semibold tracking-[0.12em] text-[#065F46] uppercase transition hover:border-[#128C7E] hover:bg-[#D1FAE5] sm:w-auto"
+          >
+            <WhatsAppIcon className="h-4 w-4 text-[#16A34A]" />
+            <span>Direct Message on WhatsApp</span>
+          </a>
+        </div>
       </div>
     </form>
   )

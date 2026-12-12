@@ -75,7 +75,7 @@ export function LoginForm({
               : 'Your session is active.'}
           </p>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#E8DFD3] pt-3.5 text-center text-[11px] font-medium text-[#44403C]">
+          <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#E8DFD3] pt-3.5 text-center text-[11px] font-medium text-[#44403C] sm:grid-cols-4">
             <Link
               href="/"
               className="rounded-lg bg-white px-2 py-2 ring-1 ring-[#E8DFD3] transition hover:border-[#8B1E2B] hover:text-[#8B1E2B]"
@@ -83,10 +83,16 @@ export function LoginForm({
               Shop Home
             </Link>
             <Link
-              href="/#bestsellers"
+              href="/account"
+              className="rounded-lg bg-white px-2 py-2 font-semibold text-[#8B1E2B] ring-1 ring-[#8B1E2B]/40 transition hover:bg-[#FDF3F4]"
+            >
+              Saved Addresses
+            </Link>
+            <Link
+              href="/orders"
               className="rounded-lg bg-white px-2 py-2 ring-1 ring-[#E8DFD3] transition hover:border-[#8B1E2B] hover:text-[#8B1E2B]"
             >
-              Wishlists
+              Placed Orders
             </Link>
             <Link
               href="/#wedding-store"
@@ -207,15 +213,25 @@ export function LoginForm({
         </button>
       </div>
 
-      <p className="pt-2 text-center text-xs text-[#57534E]">
-        New to Aarki Fashion?{' '}
-        <Link
-          href="/register"
-          className="font-semibold text-[#8B1E2B] underline-offset-4 transition hover:text-[#6E1520] hover:underline"
-        >
-          Create an account
-        </Link>
-      </p>
+      <div className="space-y-1.5 pt-2 text-center text-xs text-[#57534E]">
+        <p>
+          New to Aarki Fashion?{' '}
+          <Link
+            href="/register"
+            className="font-semibold text-[#8B1E2B] underline-offset-4 transition hover:text-[#6E1520] hover:underline"
+          >
+            Create an account
+          </Link>
+        </p>
+        <p>
+          <Link
+            href="/orders"
+            className="font-medium text-[#44403C] underline-offset-4 transition hover:text-[#8B1E2B] hover:underline"
+          >
+            View Placed Orders →
+          </Link>
+        </p>
+      </div>
     </form>
   )
 }

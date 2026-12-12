@@ -1,5 +1,5 @@
 import 'server-only'
-import { HERO_SLIDES, type HeroSlide } from '@/app/data/storefront'
+import type { HeroSlide } from '@/app/data/storefront'
 import { query } from './db'
 import { getSupabaseConfig } from './supabase/config'
 import { createSupabaseServerClient } from './supabase/server'
@@ -40,7 +40,7 @@ function mapSlideRow(row: HomepageSlideRow): HeroSlide {
 
 /**
  * Loads active homepage slides from `public.homepage_slides` ordered by `sort_order`.
- * Falls back to `HERO_SLIDES` if the database is not yet configured or has no active slides.
+ * Returns `[]` if the database is not yet configured or has no active slides.
  */
 export async function getActiveHomepageSlides(): Promise<HeroSlide[]> {
   const databaseUrl = process.env.DATABASE_URL?.trim()
@@ -94,5 +94,5 @@ export async function getActiveHomepageSlides(): Promise<HeroSlide[]> {
     }
   }
 
-  return HERO_SLIDES
+  return []
 }

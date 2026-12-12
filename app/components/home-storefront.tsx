@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import {
   BESTSELLER_PRODUCTS,
-  HERO_SLIDES,
   SHOP_CATEGORIES,
   type CategoryItem,
   type CollectionStyle,
@@ -28,7 +27,7 @@ type HomeStorefrontProps = {
 
 /** Interactive luxury jewellery homepage powered by Supabase PostgreSQL data. */
 export function HomeStorefront({
-  slides = HERO_SLIDES,
+  slides = [],
   categories = SHOP_CATEGORIES,
   products = BESTSELLER_PRODUCTS,
 }: HomeStorefrontProps) {

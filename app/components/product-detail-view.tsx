@@ -3,11 +3,16 @@
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
+import {
+  buildProductWhatsAppMessage,
+  buildWhatsAppUrl,
+} from '@/app/data/whatsapp'
 import { useBag } from './bag-provider'
 import { ProductCardGrid } from './product-card-grid'
 import { ProductSpecsList } from './product-specs-dl'
 import { StorefrontFooter } from './storefront-footer'
 import { StorefrontHeader } from './storefront-header'
+import { WhatsAppIcon } from './whatsapp-widget'
 import { useWishlist } from './wishlist-provider'
 
 type ProductDetailViewProps = {
@@ -424,6 +429,16 @@ export function ProductDetailView({
                   </svg>
                 </button>
               </div>
+
+              <a
+                href={buildWhatsAppUrl(buildProductWhatsAppMessage(product))}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#128C7E]/35 bg-[#ECFDF5] px-4 py-2.5 text-xs font-semibold tracking-[0.12em] text-[#065F46] uppercase transition hover:border-[#128C7E] hover:bg-[#D1FAE5]"
+              >
+                <WhatsAppIcon className="h-4 w-4 text-[#16A34A]" />
+                <span>Ask or Order on WhatsApp</span>
+              </a>
 
               {/* Pincode Delivery Checker */}
               <div className="rounded-xl border border-[#E8DFD3] bg-[#FAF7F2] p-4">
