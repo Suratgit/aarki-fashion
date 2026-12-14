@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
+import { filterAndRankProducts } from '@/app/data/search'
 import type { CategoryItem, ProductItem } from '@/app/data/storefront'
 import { useBag } from './bag-provider'
 import { ProductCardGrid } from './product-card-grid'
@@ -111,7 +112,11 @@ export function CollectionBrowser({
   const handleSortChange = (nextSort: SortOption) => {
     setSortBy(nextSort)
     setMobileSheet(null)
-    router.replace(`/collections/${slug}?sort_by=${nextSort}`, { scroll: false })
+    const cleanQuery = searchQuery.trim()
+    const targetUrl = cleanQuery
+      ? `/collections/${slug}?q=${encodeURIComponent(cleanQuery)}&sort_by=${nextSort}`
+      : `/collections/${slug}?sort_by=${nextSort}`
+    router.replace(targetUrl, { scroll: false })
   }
 
   const resetAllFilters = () => {
@@ -134,14 +139,8 @@ export function CollectionBrowser({
     (searchQuery.trim() ? 1 : 0)
 
   const filteredAndSortedProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase()
-    const filtered = products.filter((product) => {
-      if (q) {
-        const hay =
-          `${product.name} ${product.finish} ${product.material ?? ''} ${product.color ?? ''} ${product.stoneType ?? ''}`.toLowerCase()
-        if (!hay.includes(q)) return false
-      }
-
+    const queryMatched = filterAndRankProducts(products, searchQuery)
+    const filtered = queryMatched.filter((product) => {
       if (inStockOnly && product.stockQuantity <= 0) return false
 
       if (priceBucket === 'under-500' && product.price >= 500) return false
@@ -493,11 +492,26 @@ export function CollectionBrowser({
             <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="font-serif text-4xl font-semibold tracking-tight text-[#1C1917]">
-                  {categoryName}
+                  {searchQuery.trim()
+                    ? `Search: "${searchQuery.trim()}"`
+                    : categoryName}
                 </h2>
                 <p className="mt-1 text-sm text-[#57534E]">
-                  Handcrafted designs curated for festive, bridal, and everyday
-                  styling.
+                  {searchQuery.trim() ? (
+                    <>
+                      Showing jewellery matching your search across Aarki
+                      Fashion.{' '}
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="font-semibold text-[#8B1E2B] underline-offset-4 hover:underline"
+                      >
+                        Clear search
+                      </button>
+                    </>
+                  ) : (
+                    'Handcrafted designs curated for festive, bridal, and everyday styling.'
+                  )}
                 </p>
               </div>
               <span className="rounded-full border border-[#E8DFD3] bg-[#FAF7F2] px-3.5 py-1 text-xs font-medium text-[#44403C]">

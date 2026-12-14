@@ -7,6 +7,10 @@ import { logoutAction } from '@/app/actions'
 import { notifyAuthChanged, useAuthUser } from '@/app/hooks/use-auth-user'
 import { useBag } from './bag-provider'
 import { BrandLogo } from './brand-logo'
+import {
+  DesktopGlobalSearch,
+  MobileGlobalSearchTrigger,
+} from './global-search'
 import { useNavMenu } from './nav-menu-provider'
 import { useOrders } from './orders-provider'
 import { useWishlist } from './wishlist-provider'
@@ -251,55 +255,13 @@ export function StorefrontHeader({
             </div>
           </div>
 
-          <div className="flex flex-1 items-center justify-end gap-3 sm:gap-4">
-            {/* Search bar */}
-            <form
-              action="/collections/all"
-              method="GET"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const q = searchQuery.trim()
-                router.push(
-                  q
-                    ? `/collections/all?q=${encodeURIComponent(q)}&sort_by=created-descending`
-                    : '/collections/all?sort_by=created-descending'
-                )
-              }}
-              className="hidden w-full max-w-xs items-center rounded-lg border border-[#E5E0D8] bg-[#FAF9F7] px-3 py-2 focus-within:border-[#C81E42] focus-within:bg-white md:flex lg:max-w-sm"
-            >
-              <button
-                type="submit"
-                aria-label="Submit search"
-                className="mr-2.5 shrink-0 text-[#78716C] transition hover:text-[#C81E42]"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={1.7}
-                  className="h-4.5 w-4.5"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"
-                  />
-                </svg>
-              </button>
-              <input
-                type="search"
-                name="q"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search for Necklaces, Jhumkas, Kadas..."
-                aria-label="Search jewellery"
-                className="w-full bg-transparent text-xs text-[#1C1917] placeholder:text-[#78716C] focus:outline-none"
-              />
-            </form>
+          <div className="flex flex-1 items-center justify-end gap-2 sm:gap-4">
+            {/* Live global search bar on desktop + quick search trigger on mobile */}
+            <DesktopGlobalSearch />
 
-            {/* Wishlist, Account, Bag */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            {/* Search (mobile), Wishlist, Account, Bag */}
+            <div className="flex items-center gap-1.5 sm:gap-3">
+              <MobileGlobalSearchTrigger />
               <button
                 type="button"
                 onClick={openWishlist}

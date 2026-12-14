@@ -317,7 +317,7 @@ export function ProductCardGrid({
                       type="button"
                       disabled={outOfStock}
                       onClick={() => onAddToBag(product.id)}
-                      className="flex-1 rounded-lg border border-[#8B1E2B] bg-white px-2 py-1.5 text-[11px] font-semibold tracking-[0.1em] text-[#8B1E2B] uppercase transition hover:bg-[#8B1E2B] hover:text-white disabled:cursor-not-allowed disabled:border-[#D6CCBF] disabled:text-[#A8A29E] disabled:hover:bg-white sm:px-3 sm:py-2 sm:text-xs sm:tracking-[0.12em]"
+                      className="flex-1 rounded-lg border border-[#8B1E2B] bg-white px-2 py-1.5 text-[11px] font-semibold tracking-widest text-[#8B1E2B] uppercase transition hover:bg-[#8B1E2B] hover:text-white disabled:cursor-not-allowed disabled:border-[#D6CCBF] disabled:text-[#A8A29E] disabled:hover:bg-white sm:px-3 sm:py-2 sm:text-xs sm:tracking-[0.12em]"
                     >
                       {outOfStock
                         ? 'Out of Stock'
