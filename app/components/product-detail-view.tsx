@@ -261,7 +261,7 @@ export function ProductDetailView({
                 </div>
               )}
 
-              <div className="relative flex aspect-square flex-1 items-center justify-center overflow-hidden rounded-2xl border border-[#EFEAE2] bg-[#F7F6F4]">
+              <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-[#EFEAE2] bg-[#F7F6F4] sm:flex-1">
                 {product.badge && (
                   <span
                     className={`absolute top-4 left-4 z-10 rounded-full px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-white uppercase ${
