@@ -140,7 +140,7 @@ export function LoginForm({
       <div className="space-y-1.5">
         <label
           htmlFor="username"
-          className="block text-xs font-semibold tracking-[0.1em] text-[#44403C] uppercase"
+          className="block text-xs font-semibold tracking-widest text-[#44403C] uppercase"
         >
           Username or email
         </label>
@@ -167,7 +167,7 @@ export function LoginForm({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="password"
-            className="block text-xs font-semibold tracking-[0.1em] text-[#44403C] uppercase"
+            className="block text-xs font-semibold tracking-widest text-[#44403C] uppercase"
           >
             Password
           </label>

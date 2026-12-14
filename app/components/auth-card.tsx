@@ -74,15 +74,7 @@ export function AuthCard({
               </p>
             </div>
 
-            <div className="relative z-10 grid grid-cols-3 gap-3 border-t border-[#E5C687]/20 pt-5 text-left">
-              <div>
-                <p className="font-serif text-lg font-semibold text-[#E5C687]">
-                  92.5
-                </p>
-                <p className="text-[10px] tracking-[0.14em] text-[#F5EDE2]/75 uppercase">
-                  Certified Silver
-                </p>
-              </div>
+            <div className="relative z-10 grid grid-cols-2 gap-3 border-t border-[#E5C687]/20 pt-2">
               <div>
                 <p className="font-serif text-lg font-semibold text-[#E5C687]">
                   100+
