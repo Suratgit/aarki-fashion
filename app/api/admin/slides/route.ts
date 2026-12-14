@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { NextResponse } from 'next/server'
 import { requireAdminApi } from '@/lib/admin'
 import { NO_STORE_HEADERS } from '@/lib/supabase/db-helpers'
@@ -95,6 +95,7 @@ export async function POST(request: Request) {
     )
   }
 
+  revalidateTag('catalog', 'max')
   revalidatePath('/')
   return NextResponse.json(
     { ok: true, id: Number(data.id) },
@@ -137,7 +138,8 @@ export async function PATCH(request: Request) {
       )
     }
 
-    revalidatePath('/')
+    revalidateTag('catalog', 'max')
+  revalidatePath('/')
     return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS })
   }
 
@@ -161,6 +163,7 @@ export async function PATCH(request: Request) {
     )
   }
 
+  revalidateTag('catalog', 'max')
   revalidatePath('/')
   return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS })
 }
@@ -190,6 +193,7 @@ export async function DELETE(request: Request) {
     )
   }
 
+  revalidateTag('catalog', 'max')
   revalidatePath('/')
   return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS })
 }

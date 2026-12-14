@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useState } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
@@ -211,20 +212,24 @@ export function ProductCardGrid({
                     aria-label={`View ${product.name}`}
                     className="relative h-full w-full overflow-hidden focus:outline-none"
                   >
-                    <img
+                    <Image
                       src={primaryImage.imageUrl}
                       alt={primaryImage.altText ?? product.name}
-                      className={`h-full w-full object-contain p-1.5 transition duration-500 sm:p-2 ${
+                      fill
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                      className={`object-contain p-1.5 transition duration-500 sm:p-2 ${
                         hoverImage
                           ? 'group-hover:scale-105 group-hover:opacity-0'
                           : 'group-hover:scale-105'
                       }`}
                     />
                     {hoverImage && (
-                      <img
+                      <Image
                         src={hoverImage.imageUrl}
                         alt={hoverImage.altText ?? product.name}
-                        className="absolute inset-0 h-full w-full object-contain p-1.5 opacity-0 transition duration-500 group-hover:scale-105 group-hover:opacity-100 sm:p-2"
+                        fill
+                        sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                        className="object-contain p-1.5 opacity-0 transition duration-500 group-hover:scale-105 group-hover:opacity-100 sm:p-2"
                       />
                     )}
                     {product.images.length > 1 && (
@@ -378,11 +383,13 @@ export function ProductCardGrid({
 
             {activeModalImage && (
               <div className="mt-4 space-y-3">
-                <div className="overflow-hidden rounded-xl border border-[#E8DFD3] bg-[#FAF7F2]">
-                  <img
+                <div className="relative h-72 overflow-hidden rounded-xl border border-[#E8DFD3] bg-[#FAF7F2] sm:h-80">
+                  <Image
                     src={activeModalImage.imageUrl}
                     alt={activeModalImage.altText ?? quickView.product.name}
-                    className="h-72 w-full object-contain sm:h-80"
+                    fill
+                    sizes="(max-width: 640px) 90vw, 560px"
+                    className="object-contain"
                   />
                 </div>
                 {activeModalImage.altText && (
@@ -412,9 +419,12 @@ export function ProductCardGrid({
                               : 'border-[#E8DFD3] opacity-75 hover:opacity-100'
                           }`}
                         >
-                          <img
+                          <Image
                             src={img.imageUrl}
                             alt={img.altText ?? quickView.product.name}
+                            width={64}
+                            height={64}
+                            sizes="64px"
                             className="h-full w-full object-cover"
                           />
                         </button>

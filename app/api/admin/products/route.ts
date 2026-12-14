@@ -1,4 +1,4 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { NextResponse } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { requireAdminApi, slugifyValue } from '@/lib/admin'
@@ -132,6 +132,7 @@ async function syncProductImages(
 }
 
 function revalidateCatalog() {
+  revalidateTag('catalog', 'max')
   revalidatePath('/')
   revalidatePath('/collections/[slug]', 'page')
   revalidatePath('/collections/[slug]/products/[productSlug]', 'page')

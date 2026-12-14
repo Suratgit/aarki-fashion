@@ -1,8 +1,9 @@
 import 'server-only'
+import { cacheLife, cacheTag } from 'next/cache'
 import type { HeroSlide } from '@/app/data/storefront'
 import { query } from './db'
 import { getSupabaseConfig } from './supabase/config'
-import { createSupabaseServerClient } from './supabase/server'
+import { createSupabasePublicClient } from './supabase/public'
 
 type HomepageSlideRow = {
   id: string | number
@@ -43,6 +44,9 @@ function mapSlideRow(row: HomepageSlideRow): HeroSlide {
  * Returns `[]` if the database is not yet configured or has no active slides.
  */
 export async function getActiveHomepageSlides(): Promise<HeroSlide[]> {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('catalog')
   const databaseUrl = process.env.DATABASE_URL?.trim()
   if (databaseUrl && !databaseUrl.includes('YOUR_DB_PASSWORD')) {
     try {
@@ -76,7 +80,7 @@ export async function getActiveHomepageSlides(): Promise<HeroSlide[]> {
 
   if (getSupabaseConfig()) {
     try {
-      const supabase = await createSupabaseServerClient()
+      const supabase = createSupabasePublicClient()
       const { data, error } = await supabase
         .from('homepage_slides')
         .select(

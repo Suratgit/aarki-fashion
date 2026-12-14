@@ -1,4 +1,5 @@
 import 'server-only'
+import { cacheLife, cacheTag } from 'next/cache'
 import {
   mergeCategoryWithStatic,
   SHOP_CATEGORIES,
@@ -6,7 +7,7 @@ import {
 } from '@/app/data/storefront'
 import { query } from './db'
 import { getSupabaseConfig } from './supabase/config'
-import { createSupabaseServerClient } from './supabase/server'
+import { createSupabasePublicClient } from './supabase/public'
 
 type CategoryRow = {
   id: string | number
@@ -21,6 +22,9 @@ type CategoryRow = {
  * merged with static storefront styling and falling back to `SHOP_CATEGORIES`.
  */
 export async function getActiveCategories(): Promise<CategoryItem[]> {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('catalog')
   const databaseUrl = process.env.DATABASE_URL?.trim()
   if (databaseUrl && !databaseUrl.includes('YOUR_DB_PASSWORD')) {
     try {
@@ -41,7 +45,7 @@ export async function getActiveCategories(): Promise<CategoryItem[]> {
 
   if (getSupabaseConfig()) {
     try {
-      const supabase = await createSupabaseServerClient()
+      const supabase = createSupabasePublicClient()
       const { data, error } = await supabase
         .from('categories')
         .select('id, name, slug, image_url, sort_order')

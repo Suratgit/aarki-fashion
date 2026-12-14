@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import {
   SHOP_CATEGORIES,
@@ -128,9 +129,12 @@ export function CategoryCollectionSections({
                 className={`mb-4 flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-linear-to-br ${category.tone} ring-1 ring-[#E8DFD3] transition group-hover:scale-105`}
               >
                 {category.imageUrl ? (
-                  <img
+                  <Image
                     src={category.imageUrl}
                     alt={category.name}
+                    width={80}
+                    height={80}
+                    sizes="80px"
                     className="h-full w-full object-cover"
                   />
                 ) : (

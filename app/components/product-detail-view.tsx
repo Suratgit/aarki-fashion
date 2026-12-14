@@ -1,5 +1,6 @@
 'use client'
 
+import Image from 'next/image'
 import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
@@ -246,9 +247,12 @@ export function ProductDetailView({
                             : 'border-[#E8DFD3] opacity-75 hover:opacity-100'
                         }`}
                       >
-                        <img
+                        <Image
                           src={img.imageUrl}
                           alt={img.altText ?? product.name}
+                          width={80}
+                          height={80}
+                          sizes="80px"
                           className="h-full w-full object-contain p-1"
                         />
                       </button>
@@ -275,10 +279,13 @@ export function ProductDetailView({
                 )}
 
                 {activeImage ? (
-                  <img
+                  <Image
                     src={activeImage.imageUrl}
                     alt={activeImage.altText ?? product.name}
-                    className="h-full w-full object-contain p-4 transition duration-500 hover:scale-105"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 55vw"
+                    className="object-contain p-4 transition duration-500 hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-52 w-52 flex-col items-center justify-center rounded-full border border-[#C59B4F]/50 bg-white/80 p-6 text-center shadow-inner">

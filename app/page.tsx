@@ -1,6 +1,5 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
-import { connection } from 'next/server'
 import { getActiveCategories } from '@/lib/categories'
 import { getActiveHomepageSlides } from '@/lib/homepage-slides'
 import { getActiveProducts } from '@/lib/products'
@@ -14,7 +13,6 @@ export const metadata: Metadata = {
 }
 
 async function DynamicHomeStorefront() {
-  await connection()
   const categories = await getActiveCategories()
   const [slides, products] = await Promise.all([
     getActiveHomepageSlides(),

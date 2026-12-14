@@ -1,4 +1,5 @@
 import 'server-only'
+import { cacheLife, cacheTag } from 'next/cache'
 import {
   BESTSELLER_PRODUCTS,
   resolveCollectionStyle,
@@ -9,7 +10,7 @@ import {
 } from '@/app/data/storefront'
 import { query } from './db'
 import { getSupabaseConfig } from './supabase/config'
-import { createSupabaseServerClient } from './supabase/server'
+import { createSupabasePublicClient } from './supabase/public'
 
 type ProductRow = {
   id: string | number
@@ -129,6 +130,9 @@ const IMAGE_SELECT_COLUMNS =
 export async function getActiveProducts(
   categories: CategoryItem[]
 ): Promise<ProductItem[]> {
+  'use cache'
+  cacheLife('minutes')
+  cacheTag('catalog')
   const categoryMap = new Map(categories.map((cat) => [cat.id, cat]))
 
   const databaseUrl = process.env.DATABASE_URL?.trim()
@@ -161,7 +165,7 @@ export async function getActiveProducts(
 
   if (getSupabaseConfig()) {
     try {
-      const supabase = await createSupabaseServerClient()
+      const supabase = createSupabasePublicClient()
       const [productsRes, imagesRes] = await Promise.all([
         supabase
           .from('products')
