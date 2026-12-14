@@ -24,3 +24,45 @@ body {
   color: var(--foreground);
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+@keyframes aarki-gold-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes aarki-filigree-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aarki-gem-twinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.aarki-progress-shimmer {
+  animation: aarki-gold-sweep 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.aarki-filigree-orbit {
+  animation: aarki-filigree-spin 16s linear infinite;
+}
+
+.aarki-gem-sparkle {
+  animation: aarki-gem-twinkle 2.2s ease-in-out infinite;
+}

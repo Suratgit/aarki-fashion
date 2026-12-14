@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import {
   Cormorant_Garamond,
@@ -12,6 +12,7 @@ import { AddressesProvider } from "./components/addresses-provider";
 import { BagProvider } from "./components/bag-provider";
 import { NavMenuProvider } from "./components/nav-menu-provider";
 import { OrdersProvider } from "./components/orders-provider";
+import { RouteProgressBar } from "./components/route-progress-bar";
 import { WhatsAppWidget } from "./components/whatsapp-widget";
 import { WishlistProvider } from "./components/wishlist-provider";
 
@@ -63,6 +64,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-[#FAF7F2] text-[#1C1917]"
       >
+        <Suspense fallback={null}>
+          <RouteProgressBar />
+        </Suspense>
         <CachedNavMenuProvider>
           <AddressesProvider>
             <OrdersProvider>

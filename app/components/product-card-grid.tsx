@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import type { ProductItem } from '@/app/data/storefront'
+import { JewelleryProgressBar } from './jewellery-loader'
 import { ProductSpecsList } from './product-specs-dl'
 
 type ProductCardGridProps = {
@@ -52,24 +53,66 @@ export function ProductCardGrid({
 
   if (isLoading) {
     return (
-      <div
-        className={columnsClassName}
-        aria-busy="true"
-        aria-label="Loading products"
-      >
-        {Array.from({ length: skeletonCount }, (_, idx) => (
-          <div
-            key={idx}
-            className="overflow-hidden rounded-xl border border-[#EFEAE2] bg-white p-2 sm:rounded-2xl sm:p-4"
-          >
-            <div className="aspect-square w-full animate-pulse rounded-lg bg-[#F2ECE3] sm:aspect-auto sm:h-52" />
-            <div className="mt-3 space-y-2">
-              <div className="h-3.5 w-3/4 animate-pulse rounded bg-[#EFEAE2]" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-[#F5F1EB]" />
-              <div className="h-8 w-full animate-pulse rounded-lg bg-[#F5F1EB]" />
-            </div>
+      <div className="space-y-6" aria-busy="true" aria-label="Loading products">
+        <div className="flex flex-col items-center justify-between gap-3 rounded-2xl border border-[#E8DFD3] bg-[#FAF7F2] px-5 py-4 sm:flex-row">
+          <div>
+            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#8B1E2B] uppercase">
+              Aarki Jewellery Showcase
+            </p>
+            <p className="mt-0.5 font-serif text-lg font-semibold text-[#1C1917]">
+              Selecting handcrafted pieces for your view...
+            </p>
           </div>
-        ))}
+          <JewelleryProgressBar label="Curating Collection" tone="light" />
+        </div>
+
+        <div className={columnsClassName}>
+          {Array.from({ length: skeletonCount }, (_, idx) => (
+            <div
+              key={idx}
+              className="overflow-hidden rounded-xl border border-[#EFEAE2] bg-white p-2 sm:rounded-2xl sm:p-4"
+            >
+              <div className="relative flex aspect-square w-full flex-col items-center justify-center overflow-hidden rounded-lg bg-linear-to-br from-[#FAF7F2] via-[#F5EFE6] to-[#EDE2D2] sm:aspect-auto sm:h-52">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 64 64"
+                  fill="none"
+                  className="aarki-gem-sparkle h-12 w-12 text-[#C59B4F]"
+                >
+                  <path
+                    d="M18 22L25 14H39L46 22L32 48L18 22Z"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M18 22H46M25 14L28 22L32 48M39 14L36 22L32 48"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.65"
+                  />
+                </svg>
+                <span className="mt-2 text-[10px] font-semibold tracking-[0.18em] text-[#8B1E2B]/70 uppercase">
+                  Polishing Piece
+                </span>
+                <div className="absolute inset-x-0 bottom-0 h-1 overflow-hidden bg-[#E8DFD3]/60">
+                  <div
+                    className="aarki-progress-shimmer h-full w-1/2"
+                    style={{
+                      background:
+                        'linear-gradient(90deg, transparent, #C59B4F, #8B1E2B, transparent)',
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="mt-3 space-y-2">
+                <div className="h-3.5 w-3/4 rounded bg-[#EFEAE2]" />
+                <div className="h-3 w-1/2 rounded bg-[#F5F1EB]" />
+                <div className="h-8 w-full rounded-lg bg-[#FAF7F2] ring-1 ring-[#E8DFD3]" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     )
   }

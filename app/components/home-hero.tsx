@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import type { HeroSlide } from '@/app/data/storefront'
 import { useAuthUser } from '@/app/hooks/use-auth-user'
+import { JewelleryLoader } from './jewellery-loader'
 
 const TRUST_BADGES = [
   'Thousands of Happy Customers',
@@ -48,19 +49,7 @@ export function HomeHero({ slides = [], isLoading = false }: HomeHeroProps) {
 
   return (
     <section aria-label="Featured collections">
-      {!slide && isLoading && (
-        <div
-          aria-hidden="true"
-          className="flex min-h-96 w-full animate-pulse items-center bg-linear-to-r from-[#2D081D] via-[#4D1032] to-[#2D081D] px-6 py-14 sm:min-h-[460px] sm:px-10 lg:min-h-[540px]"
-        >
-          <div className="mx-auto w-full max-w-7xl space-y-4">
-            <div className="h-6 w-40 rounded-full bg-white/15" />
-            <div className="h-12 w-72 rounded-lg bg-white/15 sm:w-96" />
-            <div className="h-4 w-64 rounded bg-white/10 sm:w-80" />
-            <div className="h-11 w-44 rounded-lg bg-[#E5C687]/35" />
-          </div>
-        </div>
-      )}
+      {!slide && isLoading && <JewelleryLoader variant="hero" />}
       {slide && (
         <div
           className="relative flex min-h-96 w-full flex-col justify-between overflow-hidden transition-colors duration-500 sm:min-h-115 lg:min-h-135"
