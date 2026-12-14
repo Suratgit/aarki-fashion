@@ -130,7 +130,12 @@ export function StorefrontFooter() {
               </a>
             </li>
             <li>
-              <Link href="/#wedding-store" className="hover:text-white">
+              <Link href="/customer-care" className="hover:text-white">
+                Customer Care &amp; FAQ
+              </Link>
+            </li>
+            <li>
+              <Link href="/refund-policy" className="hover:text-white">
                 15-Day Easy Returns
               </Link>
             </li>
@@ -177,8 +182,24 @@ export function StorefrontFooter() {
         </div>
       </div>
 
-      <div className="border-t border-[#292524] px-4 py-4 text-center text-[11px] text-[#78716C]">
-        © 2026 Aarki Fashions. Crafted with care.
+      <div className="border-t border-[#292524] px-4 py-4">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 text-[11px] text-[#78716C] sm:flex-row sm:px-6">
+          <p>© 2026 Aarki Fashions. Crafted with care.</p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link href="/shipping-policy" className="hover:text-white">
+              Shipping Policy
+            </Link>
+            <Link href="/refund-policy" className="hover:text-white">
+              Refund Policy
+            </Link>
+            <Link href="/privacy-policy" className="hover:text-white">
+              Privacy Policy
+            </Link>
+            <Link href="/terms-and-conditions" className="hover:text-white">
+              Terms &amp; Conditions
+            </Link>
+          </div>
+        </div>
       </div>
     </footer>
   )
